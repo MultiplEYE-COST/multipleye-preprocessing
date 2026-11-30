@@ -1146,7 +1146,9 @@ def test_preprocess_lwmc_errors(tmp_path: Path, make_text_file, prep, error_msg)
         (
             [(100, True, ["color"], "color", 5), (200, True, ["color", "number"], "number", 1), (200, False, ["color", "shape"], "number", 0), (200, False, ["shape"], "number", 0), (300, True, ["number"], "number", 5)],
             {
-                "WCST": 200.0,
+                "WCST_rt_mean_sec": 200.0,
+                "WCST_accuracy": 3 / 5,
+                "WCST_num_items": 5,
                 'WCST_error_percent': 2 / 5,
                 "WCST_num_categories": 2,
                 "WCST_perseveration_percent": 2 / 5,

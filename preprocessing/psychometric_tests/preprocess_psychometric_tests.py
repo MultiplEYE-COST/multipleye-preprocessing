@@ -303,6 +303,8 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
                 res_wcst = preprocess_wcst(wcst_dir)
                 detailed_row.update(res_wcst)
                 overview_row["WCST_rt_mean_sec"] = res_wcst["WCST_rt_mean_sec"]
+                overview_row["WCST_accuracy"] = res_wcst["WCST_accuracy"]
+                overview_row["WCST_num_items"] = res_wcst["WCST_num_items"]
                 overview_row["WCST_error_percent"] = res_wcst["WCST_error_percent"]
                 overview_row["WCST_num_categories"] = res_wcst["WCST_num_categories"]
                 overview_row["WCST_perseveration_percent"] = res_wcst["WCST_perseveration_percent"]
@@ -1597,7 +1599,7 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
     Returns
     -------
     dict
-        A dictionary with 'WCST_rt_mean_sec', 'WCST_error_percent', 'WCST_num_categories', 'WCST_perseveration_percent', 'WCST_perseveration_error_percent'.
+        A dictionary with 'WCST_rt_mean_sec', 'WCST_accuracy', 'WCST_num_items', 'WCST_error_percent', 'WCST_num_categories', 'WCST_perseveration_percent', 'WCST_perseveration_error_percent'.
 
     Raises
     ------
@@ -1659,6 +1661,8 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
 
     return {
          'WCST_rt_mean_sec': rt_mean,
+         'WCST_accuracy': accuracy,
+         'WCST_num_items': num_items,
          'WCST_error_percent': error_percent, 
          'WCST_num_categories': complete_categories,
          'WCST_perseveration_percent': perseveration_percent,
