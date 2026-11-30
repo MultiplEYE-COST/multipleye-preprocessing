@@ -18,8 +18,8 @@ from preprocessing.psychometric_tests.preprocess_psychometric_tests import (
     preprocess_plab,
     preprocess_ran,
     preprocess_stroop,
-    preprocess_wikivocab,
     preprocess_wcst,
+    preprocess_wikivocab,
 )
 
 
@@ -1144,12 +1144,18 @@ def test_preprocess_lwmc_errors(tmp_path: Path, make_text_file, prep, error_msg)
     "rows, expected",
     [
         (
-            [(100, True, ["color"], "color", 5), (200, True, ["color", "number"], "number", 1), (200, False, ["color", "shape"], "number", 0), (200, False, ["shape"], "number", 0), (300, True, ["number"], "number", 5)],
+            [
+                (100, True, ["color"], "color", 5),
+                (200, True, ["color", "number"], "number", 1),
+                (200, False, ["color", "shape"], "number", 0),
+                (200, False, ["shape"], "number", 0),
+                (300, True, ["number"], "number", 5),
+            ],
             {
                 "WCST_rt_mean_sec": 200.0,
                 "WCST_accuracy": 3 / 5,
                 "WCST_num_items": 5,
-                'WCST_error_percent': 2 / 5,
+                "WCST_error_percent": 2 / 5,
                 "WCST_num_categories": 2,
                 "WCST_perseveration_percent": 2 / 5,
                 "WCST_perseveration_error_percent": 1 / 5,
@@ -1159,7 +1165,7 @@ def test_preprocess_lwmc_errors(tmp_path: Path, make_text_file, prep, error_msg)
 )
 def test_preprocess_wcst_basic(tmp_path: Path, make_text_file, rows, expected):
     folder = tmp_path / "session" / "WCST"
-    header = ("rt","success","matched on categories","active rule","win streak")
+    header = ("rt", "success", "matched on categories", "active rule", "win streak")
     df = pd.DataFrame(rows, columns=header)
     csv_string = df.to_csv(path_or_buf=None, index=False)
     make_text_file(folder / "wcst.csv", body=csv_string)

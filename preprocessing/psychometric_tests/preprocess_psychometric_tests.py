@@ -307,14 +307,17 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
                 overview_row["WCST_num_items"] = res_wcst["WCST_num_items"]
                 overview_row["WCST_error_percent"] = res_wcst["WCST_error_percent"]
                 overview_row["WCST_num_categories"] = res_wcst["WCST_num_categories"]
-                overview_row["WCST_perseveration_percent"] = res_wcst["WCST_perseveration_percent"]
-                overview_row["WCST_perseveration_error_percent"] = res_wcst["WCST_perseveration_error_percent"]
+                overview_row["WCST_perseveration_percent"] = res_wcst[
+                    "WCST_perseveration_percent"
+                ]
+                overview_row["WCST_perseveration_error_percent"] = res_wcst[
+                    "WCST_perseveration_error_percent"
+                ]
                 overview_row["WCST_Done"] = 1
             except ValueError as err:
                 get_logger(__name__).debug(
-                                    f"[{session.name}] WCST test skipped: {err!s}"
-                                )
-
+                    f"[{session.name}] WCST test skipped: {err!s}"
+                )
 
         # Collect the wide per-session row containing all summary and detailed metrics.
         detailed_rows.append(detailed_row)
@@ -578,7 +581,7 @@ def _warn_missing_tests_in_merged_overview(
             "LWMC_SSTM_Done",
         ],
         "WikiVocab": ["WikiVocab_Done"],
-        "WCST": ["WCST_Done"]
+        "WCST": ["WCST_Done"],
     }
 
     # Aggregate expected flags across all session-level config files per base SID.
@@ -1564,6 +1567,7 @@ def preprocess_plab(plab_dir: Path) -> dict:
         "PLAB_set2_rt_mean_sec": rt_set2,
     }
 
+
 def preprocess_wcst(wcst_dir: Path) -> dict:
     """Preprocess WCST (Berg/Wisconsin Card Sorting Test) CSV data.
 
@@ -1608,7 +1612,9 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
     """
     try:
         df = _find_one_filetype_with_columns(
-            wcst_dir, ["rt", "success", "matched on categories", "active rule", "win streak"], allow_nan=True
+            wcst_dir,
+            ["rt", "success", "matched on categories", "active rule", "win streak"],
+            allow_nan=True,
         )
     except ValueError as err:
         # Determine display path for the outer error message
@@ -1641,33 +1647,39 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
         ) from err
 
     rt_mean, accuracy, num_items = _reaction_time_accuracy(
-            df,
-            reaction_time_col="rt",
-            correctness_col="success",
-            min_rt=0.0,
-            max_rt=float("inf"),
-        )
+        df,
+        reaction_time_col="rt",
+        correctness_col="success",
+        min_rt=0.0,
+        max_rt=float("inf"),
+    )
 
-    error_percent = 1-accuracy
+    error_percent = 1 - accuracy
     complete_categories = (df["win streak"] == 5).sum()
 
     df["category index"] = df["active rule"].ne(df["active rule"].shift()).cumsum()
-    rule_map = df.drop_duplicates("category index").set_index("category index")["active rule"]
+    rule_map = df.drop_duplicates("category index").set_index("category index")[
+        "active rule"
+    ]
     previous_rule = (df["category index"] - 1).map(rule_map)
-    df["perseveration"] = [pd.notna(rule) and rule in matches for rule, matches in zip(previous_rule, df["matched on categories"])]
-    perseveration_percent = df["perseveration"].sum()/num_items
-    perseveration_error_percent = (df["perseveration"] & ~df["success"]).sum()/num_items
-
+    df["perseveration"] = [
+        pd.notna(rule) and rule in matches
+        for rule, matches in zip(previous_rule, df["matched on categories"])
+    ]
+    perseveration_percent = df["perseveration"].sum() / num_items
+    perseveration_error_percent = (
+        df["perseveration"] & ~df["success"]
+    ).sum() / num_items
 
     return {
-         'WCST_rt_mean_sec': rt_mean,
-         'WCST_accuracy': accuracy,
-         'WCST_num_items': num_items,
-         'WCST_error_percent': error_percent, 
-         'WCST_num_categories': complete_categories,
-         'WCST_perseveration_percent': perseveration_percent,
-         'WCST_perseveration_error_percent': perseveration_error_percent,
-         }
+        "WCST_rt_mean_sec": rt_mean,
+        "WCST_accuracy": accuracy,
+        "WCST_num_items": num_items,
+        "WCST_error_percent": error_percent,
+        "WCST_num_categories": complete_categories,
+        "WCST_perseveration_percent": perseveration_percent,
+        "WCST_perseveration_error_percent": perseveration_error_percent,
+    }
 
 
 def _reaction_time_accuracy(
