@@ -1567,11 +1567,27 @@ def preprocess_bcst(bcst_dir: Path) -> dict:
 
     Computes mean reaction time and error percentage, number of completed categories, percentage of perseveration trials and percentage of perseveration errors.
 
-    **BCST test**: The BCST is a test of .....
+    **BCST test**: The BCST is a test of executive function, specifically cognitive flexibility, developed by Berg (1948). It is also known as the Wisconsin Card Sorting Test.
+    Participants need to sort cards according to a hidden rule that switches after a participant has answered correctly 5-times consecutively.
+    Participants receive feedback on every trial as to whether their answer was correct or incorrect.
 
-    **Reference**: ...
+    **Reference**:
+    Esta A. Berg (1948) A Simple Objective Technique for Measuring
+    Flexibility in Thinking, The Journal of General Psychology, 39:1, 15-22, DOI:
+    10.1080/00221309.1948.9918159
 
-    **Calculation**: ...
+    Short version testing and measurements
+    Fox CJ, Mueller ST, Gray HM, Raber J, Piper BJ (2013) Evaluation of a Short-Form of the Berg Card Sorting Test. PLoS ONE 8(5): e63885. doi:10.1371/
+    journal.pone.0063885
+
+    **Calculation**:
+    Completed Categories : A category counts as completed after 5 consecutive successful trials.
+    Perseveration Percentage : An answer is counted as perseverative if the answer would have been a correct answer for the previous active rule.
+                                The amount of perseverative trials is then divided by the total number of trials (64 trials for the short form).
+    Perseveration Error Percentage : An answer is counted as a perseverative error if it is perseverative and incorrect.
+                                        The amount of trials containing perseverative errors is then divided by the total number of trials (64 trials for the short form).
+
+
 
     Parameters
     ----------
