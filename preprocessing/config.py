@@ -881,6 +881,9 @@ class Settings:
         #: Subfolder name for WikiVocab tests.
         self.PSYM_WIKIVOCAB_DIR = Path("WikiVocab/")
 
+        #: Subfolder name for BCST tests.
+        self.PSYM_BCST_DIR = Path("WCST/")
+
         # --- GAZE PATTERNS AND EVENT PROPERTIES ---
 
         #: Properties to compute for each event type.

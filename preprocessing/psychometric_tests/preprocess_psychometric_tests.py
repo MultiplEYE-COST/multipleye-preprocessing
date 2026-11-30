@@ -296,6 +296,24 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
                     f"[{session.name}] PLAB test skipped: {err!s}"
                 )
 
+        # BCST
+        bcst_dir = session / settings.PSYM_BCST_DIR
+        if bcst_dir.exists():
+            try:
+                res_bcst = preprocess_bcst(bcst_dir)
+                detailed_row.update(res_bcst)
+                overview_row["BCST_rt_mean_sec"] = res_bcst["BCST_rt_mean_sec"]
+                overview_row["BCST_error_percent"] = res_bcst["BCST_error_percent"]
+                overview_row["BCST_num_categories"] = res_bcst["BCST_num_categories"]
+                overview_row["BCST_perseveration_percent"] = res_bcst["BCST_perseveration_percent"]
+                overview_row["BCST_perseveration_error_percent"] = res_bcst["BCST_perseveration_error_percent"]
+                overview_row["BCST_Done"] = 1
+            except ValueError as err:
+                get_logger(__name__).debug(
+                                    f"[{session.name}] BCST test skipped: {err!s}"
+                                )
+
+
         # Collect the wide per-session row containing all summary and detailed metrics.
         detailed_rows.append(detailed_row)
         overview_rows.append(overview_row)
@@ -316,6 +334,7 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
         "Flanker_Done",
         "WikiVocab_Done",
         "PLAB_Done",
+        "BCST_Done",
     ]
     # Merge the _Done flags (present on overview rows) into the detailed rows.
     overview_df = pd.DataFrame(overview_rows)
@@ -468,7 +487,7 @@ def _is_valid_folder(folder: Path) -> bool:
     return folder.is_dir() and folder.stem[:3].isdigit() and folder.stem[3] == "_"
 
 
-_TEST_ORDER = ["LWMC", "RAN", "Stroop", "Flanker", "WikiVocab", "PLAB"]
+_TEST_ORDER = ["LWMC", "RAN", "Stroop", "Flanker", "WikiVocab", "PLAB", "BCST"]
 
 
 def _ordered_psychometric_columns(
@@ -557,6 +576,7 @@ def _warn_missing_tests_in_merged_overview(
             "LWMC_SSTM_Done",
         ],
         "WikiVocab": ["WikiVocab_Done"],
+        "BCST": ["BCST_Done"]
     }
 
     # Aggregate expected flags across all session-level config files per base SID.
