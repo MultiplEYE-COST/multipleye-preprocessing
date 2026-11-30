@@ -19,6 +19,7 @@ from preprocessing.psychometric_tests.preprocess_psychometric_tests import (
     preprocess_ran,
     preprocess_stroop,
     preprocess_wikivocab,
+    preprocess_wcst,
 )
 
 
@@ -1137,3 +1138,28 @@ def test_preprocess_lwmc_errors(tmp_path: Path, make_text_file, prep, error_msg)
         # Now run and expect error
         with pytest.raises(ValueError, match=error_msg):
             preprocess_lwmc(lwmc_ok)
+
+
+@pytest.mark.parametrize(
+    "rows, expected",
+    [
+        (
+            [(100, True, ["color"], "color", 5), (200, True, ["color", "number"], "number", 1), (200, False, ["color", "shape"], "number", 0), (200, False, ["shape"], "number", 0), (300, True, ["number"], "number", 5)],
+            {
+                "WCST": 200.0,
+                'WCST_error_percent': 2 / 5,
+                "WCST_num_categories": 2,
+                "WCST_perseveration_percent": 2 / 5,
+                "WCST_perseveration_error_percent": 1 / 5,
+            },
+        ),
+    ],
+)
+def test_preprocess_wcst_basic(tmp_path: Path, make_text_file, rows, expected):
+    folder = tmp_path / "session" / "PLAB"
+    header = "rt,success,matched on categories,active rule,win streak\n"
+    body = "".join(f"{rt},{success},{matched},{rule},{streak}\n" for rt, success, matched, rule, streak in rows)
+    make_text_file(folder / "wcst.csv", header=header, body=body)
+    out = preprocess_wcst(folder)
+    for key, exp in expected.items():
+        assert out[key] == pytest.approx(exp)
