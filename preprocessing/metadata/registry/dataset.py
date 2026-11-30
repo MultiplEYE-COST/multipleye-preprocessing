@@ -976,6 +976,17 @@ FIELDS = (
         ),
     ),
     _field(
+        "processing_config.uoa_level",
+        "Unit of analysis level",
+        (
+            "Linguistic level of the units stored in the analysis column, for "
+            "example word, morpheme, character or line."
+        ),
+        "string",
+        "processing_config",
+        "provenance",
+    ),
+    _field(
         "processing_config.char_idx_col",
         "Character index column",
         "Column name used for the character index.",

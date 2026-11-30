@@ -45,6 +45,7 @@ def settings_obj():
         ("VELOCITY_SMOOTHING_WINDOW_MS", 50),
         ("VELOCITY_POLYNOMIAL_DEGREE", 2),
         ("VELOCITY_PADDING", "nearest"),
+        ("UOA_LEVEL", "white-space delimited"),
     ],
 )
 def test_settings_default_values(settings_obj, attr, expected):

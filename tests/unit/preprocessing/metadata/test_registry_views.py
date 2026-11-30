@@ -160,6 +160,7 @@ DATASET_PATHS = {
             "uoa_column",
             "uoa_idx_column",
             "uoa_source",
+            "uoa_level",
             "char_idx_col",
             "aoi_enlargement",
             "reading_measures_null_fill",

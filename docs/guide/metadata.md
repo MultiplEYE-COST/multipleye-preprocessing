@@ -347,7 +347,8 @@ This section records the resolved settings used for the run. It covers:
   `psym_stroop_min_rt`, `psym_stroop_max_rt`, `psym_flanker_min_rt`, `psym_flanker_max_rt`;
 - column mappings: `trial_cols`, `trial_col`, `page_col`, `stimulus_col`, `word_idx_col`,
   `char_idx_col`;
-- units of analysis: `custom_units_of_analysis`, `uoa_column`, `uoa_idx_column`, `uoa_source`;
+- units of analysis: `custom_units_of_analysis`, `uoa_column`, `uoa_idx_column`, `uoa_source`,
+  `uoa_level`;
 - fixed design decisions: `aoi_enlargement`, `reading_measures_null_fill`,
   `scanpath_drop_unmapped`, `per_trial_loss_weighting`.
 
@@ -356,7 +357,8 @@ units. It is `custom` when the column contains custom units. In the custom case,
 whitespace units remain available from `provenance/aoi_default`. The applied units are always
 written to `provenance/units_of_analysis` in the same shape as a custom UoA file. `uoa_column`
 and `uoa_idx_column` default to `unit_of_analysis` and `unit_of_analysis_idx` when custom UoAs
-are off.
+are off. `uoa_level` records the linguistic level of the units, for example word, morpheme,
+character or line.
 
 `aoi_enlargement` is `none` when fixation correction is active, because corrected fixations land
 on the AOIs. It is `half_line_spacing` when correction is off.

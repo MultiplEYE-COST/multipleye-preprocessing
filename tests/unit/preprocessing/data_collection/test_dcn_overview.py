@@ -833,6 +833,7 @@ class TestProcessingConfig:
         assert pc["uoa_column"] == "unit_of_analysis"
         assert pc["uoa_idx_column"] == "unit_of_analysis_idx"
         assert pc["uoa_source"] == "space_delimited"
+        assert pc["uoa_level"] == "white-space delimited"
         assert pc["detection_eye"] == "auto"
         assert pc["fixation_method"] == "ivt"
         assert pc["fixation_minimum_duration_ms"] == 100

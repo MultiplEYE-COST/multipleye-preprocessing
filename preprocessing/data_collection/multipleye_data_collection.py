@@ -1809,6 +1809,7 @@ class MultipleyeDataCollection:
                     else "unit_of_analysis_idx"
                 ),
                 "uoa_source": ("custom" if settings.CUSTOM_UOAS else "space_delimited"),
+                "uoa_level": settings.UOA_LEVEL,
                 "char_idx_col": settings.CHAR_IDX_COL,
                 "fixation_correction": settings.RUN_FIXATION_CORRECTION,
                 "fixation_correction_algorithm": settings.FIXATION_CORRECTION_ALGORITHM,

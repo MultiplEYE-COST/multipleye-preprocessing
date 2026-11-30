@@ -8,6 +8,7 @@ from preprocessing.data_collection.multipleye_data_collection import (
     MultipleyeDataCollection,
 )
 from preprocessing.models.dcn import Dcn
+from preprocessing.scripts import aoi_preparation
 from preprocessing.scripts import prepare_language_folder as plf_module
 from preprocessing.scripts.prepare_language_folder import (
     _compute_stimulus_checksum,
@@ -178,7 +179,8 @@ def test_prepare_language_folder_copies_and_modifies_in_preprocessed(
     files_preprocessed = list(preprocessed_aoi_dir.glob("*.csv"))
     assert len(files_preprocessed) == 24
     assert (preprocessed_aoi_dir / ".aoi_manifest.json").exists()
-    assert (preprocessed_stim_dir / "provenance" / "aoi_sources").exists()
+    assert (preprocessed_stim_dir / "provenance" / "units_of_analysis").exists()
+    assert not (preprocessed_stim_dir / "provenance" / "aoi_sources").exists()
 
     # Verify other assets were copied
     assert (
@@ -634,13 +636,13 @@ def test_aoi_manifest_skips_unchanged_preparation(
     monkeypatch.setattr(settings, "CUSTOM_UOAS", False)
 
     calls = []
-    original = plf_module.prepare_aoi_file
+    original = aoi_preparation.prepare_aoi_file
 
     def spy(*args, **kwargs):
         calls.append(args[0].name)
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(plf_module, "prepare_aoi_file", spy)
+    monkeypatch.setattr(aoi_preparation, "prepare_aoi_file", spy)
 
     prepare_language_folder(name)
     assert len(calls) == 24
@@ -747,12 +749,12 @@ def test_aoi_manifest_rebuilds_on_pipeline_version_change(
     monkeypatch.setattr(settings, "CUSTOM_UOAS", False)
     prepare_language_folder(name)
 
-    monkeypatch.setattr(plf_module, "_AOI_PIPELINE_VERSION", 2)
+    monkeypatch.setattr(aoi_preparation, "AOI_PIPELINE_VERSION", 3)
     prepare_language_folder(name)
 
     _, pre_aoi = _prepared_stimulus_paths(tmp_path, name)
     manifest = json.loads((pre_aoi / ".aoi_manifest.json").read_text())
-    assert manifest["aoi_pipeline_version"] == 2
+    assert manifest["aoi_pipeline_version"] == 3
 
 
 @pytest.mark.parametrize("data_collection_name", ["MultiplEYE_DA_DK_Aalborg_1_2026"])
