@@ -296,21 +296,21 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
                     f"[{session.name}] PLAB test skipped: {err!s}"
                 )
 
-        # BCST
-        bcst_dir = session / settings.PSYM_BCST_DIR
-        if bcst_dir.exists():
+        # WCST
+        wcst_dir = session / settings.PSYM_WCST_DIR
+        if wcst_dir.exists():
             try:
-                res_bcst = preprocess_bcst(bcst_dir)
-                detailed_row.update(res_bcst)
-                overview_row["BCST_rt_mean_sec"] = res_bcst["BCST_rt_mean_sec"]
-                overview_row["BCST_error_percent"] = res_bcst["BCST_error_percent"]
-                overview_row["BCST_num_categories"] = res_bcst["BCST_num_categories"]
-                overview_row["BCST_perseveration_percent"] = res_bcst["BCST_perseveration_percent"]
-                overview_row["BCST_perseveration_error_percent"] = res_bcst["BCST_perseveration_error_percent"]
-                overview_row["BCST_Done"] = 1
+                res_wcst = preprocess_wcst(wcst_dir)
+                detailed_row.update(res_wcst)
+                overview_row["WCST_rt_mean_sec"] = res_wcst["WCST_rt_mean_sec"]
+                overview_row["WCST_error_percent"] = res_wcst["WCST_error_percent"]
+                overview_row["WCST_num_categories"] = res_wcst["WCST_num_categories"]
+                overview_row["WCST_perseveration_percent"] = res_wcst["WCST_perseveration_percent"]
+                overview_row["WCST_perseveration_error_percent"] = res_wcst["WCST_perseveration_error_percent"]
+                overview_row["WCST_Done"] = 1
             except ValueError as err:
                 get_logger(__name__).debug(
-                                    f"[{session.name}] BCST test skipped: {err!s}"
+                                    f"[{session.name}] WCST test skipped: {err!s}"
                                 )
 
 
@@ -334,7 +334,7 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
         "Flanker_Done",
         "WikiVocab_Done",
         "PLAB_Done",
-        "BCST_Done",
+        "WCST_Done",
     ]
     # Merge the _Done flags (present on overview rows) into the detailed rows.
     overview_df = pd.DataFrame(overview_rows)
@@ -487,7 +487,7 @@ def _is_valid_folder(folder: Path) -> bool:
     return folder.is_dir() and folder.stem[:3].isdigit() and folder.stem[3] == "_"
 
 
-_TEST_ORDER = ["LWMC", "RAN", "Stroop", "Flanker", "WikiVocab", "PLAB", "BCST"]
+_TEST_ORDER = ["LWMC", "RAN", "Stroop", "Flanker", "WikiVocab", "PLAB", "WCST"]
 
 
 def _ordered_psychometric_columns(
@@ -576,7 +576,7 @@ def _warn_missing_tests_in_merged_overview(
             "LWMC_SSTM_Done",
         ],
         "WikiVocab": ["WikiVocab_Done"],
-        "BCST": ["BCST_Done"]
+        "WCST": ["WCST_Done"]
     }
 
     # Aggregate expected flags across all session-level config files per base SID.
@@ -1562,12 +1562,12 @@ def preprocess_plab(plab_dir: Path) -> dict:
         "PLAB_set2_rt_mean_sec": rt_set2,
     }
 
-def preprocess_bcst(bcst_dir: Path) -> dict:
-    """Preprocess BCST (Berg Card Sorting Test) CSV data.
+def preprocess_wcst(wcst_dir: Path) -> dict:
+    """Preprocess WCST (Berg/Wisconsin Card Sorting Test) CSV data.
 
     Computes mean reaction time and error percentage, number of completed categories, percentage of perseveration trials and percentage of perseveration errors.
 
-    **BCST test**: The BCST is a test of executive function, specifically cognitive flexibility, developed by Berg (1948). It is also known as the Wisconsin Card Sorting Test.
+    **WCST test**: The WCST is a test of executive function, specifically cognitive flexibility, developed by Berg (1948).
     Participants need to sort cards according to a hidden rule that switches after a participant has answered correctly 5-times consecutively.
     Participants receive feedback on every trial as to whether their answer was correct or incorrect.
 
@@ -1591,13 +1591,13 @@ def preprocess_bcst(bcst_dir: Path) -> dict:
 
     Parameters
     ----------
-    bcst_dir : Path
-        Path to the folder containing BCST data.
+    wcst_dir : Path
+        Path to the folder containing WCST data.
 
     Returns
     -------
     dict
-        A dictionary with 'BCST_rt_mean_sec', 'BCST_error_percent', 'BCST_num_categories', 'BCST_perseveration_percent', 'BCST_perseveration_error_percent'.
+        A dictionary with 'WCST_rt_mean_sec', 'WCST_error_percent', 'WCST_num_categories', 'WCST_perseveration_percent', 'WCST_perseveration_error_percent'.
 
     Raises
     ------
@@ -1606,22 +1606,22 @@ def preprocess_bcst(bcst_dir: Path) -> dict:
     """
     try:
         df = _find_one_filetype_with_columns(
-            bcst_dir, ["rt", "success", "matched on categories", "active rule", "win streak"], allow_nan=True
+            wcst_dir, ["rt", "success", "matched on categories", "active rule", "win streak"], allow_nan=True
         )
     except ValueError as err:
         # Determine display path for the outer error message
         try:
             psym_dir = settings.PSYCHOMETRIC_TESTS_DIR
             if (
-                bcst_dir.is_absolute()
+                wcst_dir.is_absolute()
                 and psym_dir.is_absolute()
-                and bcst_dir.is_relative_to(psym_dir)
+                and wcst_dir.is_relative_to(psym_dir)
             ):
-                display_path = str(bcst_dir.relative_to(psym_dir))
+                display_path = str(wcst_dir.relative_to(psym_dir))
             else:
-                display_path = bcst_dir.name
+                display_path = wcst_dir.name
         except (ValueError, AttributeError):
-            display_path = bcst_dir.name
+            display_path = wcst_dir.name
 
         import re
 
@@ -1633,7 +1633,7 @@ def preprocess_bcst(bcst_dir: Path) -> dict:
                 see_also = f" See '{display_path}/" + "', '".join(csv_files) + "'."
 
         raise ValueError(
-            f"BCST results missing or incomplete in '{display_path}'. "
+            f"WCST results missing or incomplete in '{display_path}'. "
             f"Please check if the experiment was interrupted or if the data was recorded correctly.{see_also} "
             f"\nDetail: {err}"
         ) from err
@@ -1658,11 +1658,11 @@ def preprocess_bcst(bcst_dir: Path) -> dict:
 
 
     return {
-         'BCST_rt_mean_sec': rt_mean,
-         'BCST_error_percent': error_percent, 
-         'BCST_num_categories': complete_categories,
-         'BCST_perseveration_percent': perseveration_percent,
-         'BCST_perseveration_error_percent': perseveration_error_percent,
+         'WCST_rt_mean_sec': rt_mean,
+         'WCST_error_percent': error_percent, 
+         'WCST_num_categories': complete_categories,
+         'WCST_perseveration_percent': perseveration_percent,
+         'WCST_perseveration_error_percent': perseveration_error_percent,
          }
 
 
