@@ -1542,6 +1542,93 @@ def preprocess_plab(plab_dir: Path) -> dict:
         "PLAB_set2_rt_mean_sec": rt_set2,
     }
 
+def preprocess_bcst(bcst_dir: Path) -> dict:
+    """Preprocess BCST (Berg Card Sorting Test) CSV data.
+
+    Computes mean reaction time and error percentage, number of completed categories, percentage of perseveration trials and percentage of perseveration errors.
+
+    **BCST test**: The BCST is a test of .....
+
+    **Reference**: ...
+
+    **Calculation**: ...
+
+    Parameters
+    ----------
+    bcst_dir : Path
+        Path to the folder containing BCST data.
+
+    Returns
+    -------
+    dict
+        A dictionary with 'BCST_rt_mean_sec', 'BCST_error_percent', 'BCST_num_categories', 'BCST_perseveration_percent', 'BCST_perseveration_error_percent'.
+
+    Raises
+    ------
+    ValueError
+        If required results file is missing or malformed.
+    """
+    try:
+        df = _find_one_filetype_with_columns(
+            bcst_dir, ["rt", "success", "matched on categories", "active rule", "win streak"], allow_nan=True
+        )
+    except ValueError as err:
+        # Determine display path for the outer error message
+        try:
+            psym_dir = settings.PSYCHOMETRIC_TESTS_DIR
+            if (
+                bcst_dir.is_absolute()
+                and psym_dir.is_absolute()
+                and bcst_dir.is_relative_to(psym_dir)
+            ):
+                display_path = str(bcst_dir.relative_to(psym_dir))
+            else:
+                display_path = bcst_dir.name
+        except (ValueError, AttributeError):
+            display_path = bcst_dir.name
+
+        import re
+
+        see_also = ""
+        files_checked = re.findall(r"'([^']+)'", str(err))
+        if files_checked:
+            csv_files = [f for f in files_checked if f.endswith(".csv")]
+            if csv_files:
+                see_also = f" See '{display_path}/" + "', '".join(csv_files) + "'."
+
+        raise ValueError(
+            f"BCST results missing or incomplete in '{display_path}'. "
+            f"Please check if the experiment was interrupted or if the data was recorded correctly.{see_also} "
+            f"\nDetail: {err}"
+        ) from err
+
+    rt_mean, accuracy, num_items = _reaction_time_accuracy(
+            df,
+            reaction_time_col="rt",
+            correctness_col="success",
+            min_rt=0.0,
+            max_rt=float("inf"),
+        )
+
+    error_percent = 1-accuracy
+    complete_categories = (df["win streak"] == 5).sum()
+
+    df["category index"] = df["active rule"].ne(df["active rule"].shift()).cumsum()
+    rule_map = df.drop_duplicates("category index").set_index("category index")["active rule"]
+    previous_rule = (df["category index"] - 1).map(rule_map)
+    df["perseveration"] = [pd.notna(rule) and rule in matches for rule, matches in zip(previous_rule, df["matched on categories"])]
+    perseveration_percent = df["perseveration"].sum()/num_items
+    perseveration_error_percent = (df["perseveration"] & ~df["success"]).sum()/num_items
+
+
+    return {
+         'BCST_rt_mean_sec': rt_mean,
+         'BCST_error_percent': error_percent, 
+         'BCST_num_categories': complete_categories,
+         'BCST_perseveration_percent': perseveration_percent,
+         'BCST_perseveration_error_percent': perseveration_error_percent,
+         }
+
 
 def _reaction_time_accuracy(
     df: DataFrame,
