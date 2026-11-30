@@ -951,7 +951,7 @@ def _make_empty(path: Path) -> None:
 # Psychometric tests preflight checks
 # ---------------------------------------------------------------------------
 
-ALL_TESTS = ["PLAB", "RAN", "Stroop_Flanker", "WMC", "WikiVocab"]
+ALL_TESTS = ["PLAB", "RAN", "Stroop_Flanker", "WMC", "WikiVocab", "WCST"]
 
 
 @pytest.fixture
@@ -1047,6 +1047,7 @@ def test_pt_check_session_first_valid(pt_env):
     _make_session_first(pt_dir)
     pt_warnings: list[str] = []
     _check_psychometric_tests(dc, pt_warnings)
+    print(pt_warnings)
     assert pt_warnings == []
 
 
