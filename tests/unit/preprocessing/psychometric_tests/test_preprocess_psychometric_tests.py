@@ -1158,10 +1158,11 @@ def test_preprocess_lwmc_errors(tmp_path: Path, make_text_file, prep, error_msg)
     ],
 )
 def test_preprocess_wcst_basic(tmp_path: Path, make_text_file, rows, expected):
-    folder = tmp_path / "session" / "PLAB"
-    header = "rt,success,matched on categories,active rule,win streak\n"
-    body = "".join(f"{rt},{success},{matched},{rule},{streak}\n" for rt, success, matched, rule, streak in rows)
-    make_text_file(folder / "wcst.csv", header=header, body=body)
+    folder = tmp_path / "session" / "WCST"
+    header = ("rt","success","matched on categories","active rule","win streak")
+    df = pd.DataFrame(rows, columns=header)
+    csv_string = df.to_csv(path_or_buf=None, index=False)
+    make_text_file(folder / "wcst.csv", body=csv_string)
     out = preprocess_wcst(folder)
     for key, exp in expected.items():
         assert out[key] == pytest.approx(exp)
