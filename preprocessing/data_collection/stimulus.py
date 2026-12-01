@@ -97,13 +97,13 @@ def _text_stimulus_from_aois(aois_df: pl.DataFrame) -> TextStimulus:
     """Build a pymovements text stimulus from an AOI table."""
     return TextStimulus(
         aois_df,
-        aoi_column="char",
+        aoi_column=settings.CHAR_IDX_COL,
         start_x_column="top_left_x",
         start_y_column="top_left_y",
         width_column="width",
         height_column="height",
-        page_column="page",
-        trial_column="trial",
+        page_column=settings.PAGE_COL,
+        trial_column=settings.TRIAL_COL,
         word_column="unit_of_analysis",
     )
 
