@@ -179,7 +179,7 @@ def prepare_language_folder(data_collection_name: str | None = None):
             psychometric_tests_path
             / f"psychometric_test_{dcn.lang}_{dcn.country}_{dcn.lab}"
         )
-        if config_path.exists() and data_path.exists():
+        if config_path.exists() or data_path.exists():
             logger.info(
                 f"Preparing psychometric tests structure for {data_collection_name}..."
             )

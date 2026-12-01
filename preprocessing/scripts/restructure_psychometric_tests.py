@@ -1,6 +1,7 @@
 """Utility script to restructure psychometric tests data folders."""
 
 import argparse
+import filecmp
 import shutil
 from pathlib import Path
 
@@ -18,23 +19,21 @@ def fix_psychometric_tests_structure(
     data_folder: Path | None = None,
     out_folder: Path | None = None,
 ):
-    if config_folder is None:
-        config_folder = settings.PSYM_PARTICIPANT_CONFIGS
-    if data_folder is None:
-        data_folder = settings.PSYM_CORE_DATA
-    if out_folder is None:
-        out_folder = settings.PSYCHOMETRIC_TESTS_DIR
-    """
-    Restructures psychometric tests data into per-participant folders.
+    """Restructure psychometric tests data into per-participant folders.
 
-    This function processes configuration files in the `config_folder` and data directories within
-    `data_folder`.
-    It identifies tests, organises each participant's test data based on the configuration,
-    and relocates data to a per-participant directory format in the `out_folder`.
+    This function processes configuration files in ``config_folder`` and data
+    directories within ``data_folder``. It identifies tests, organises each
+    participant's test data based on the configuration, and relocates data to a
+    per-participant directory format in ``out_folder``.
 
-    The test data and config files are *moved* (not copied) into the session folders.
-    After the restructuring succeeds, the now-empty task-first source folders are removed
-    so the original structure does not remain as a duplicate.
+    The test data and config files are *moved* (not copied) into the session
+    folders. After the restructuring succeeds, the now-empty task-first source
+    folders are removed so the original structure does not remain as a duplicate.
+
+    The function is idempotent: it can be rerun after a partial or complete
+    restructure. Missing source folders are tolerated when ``out_folder`` already
+    contains sessions, existing session folders are reused, and files that were
+    already moved are not moved again.
 
     Parameters
     ----------
@@ -53,7 +52,7 @@ def fix_psychometric_tests_structure(
     Notes
     -----
     1. The function identifies participants and their corresponding session data based on the file
-       naming convention in the `config_folder`.
+       naming convention in the ``config_folder``.
     2. Configurations ending with specific session markers ('S1', 'S2')
        are transformed into specific folder names ('PT1', 'PT2') to create session directories.
     3. Any missing tests for a participant are logged to the console.
@@ -62,14 +61,25 @@ def fix_psychometric_tests_structure(
     5. Data in test roots that are not part of the psychometric test mapping (e.g. 'WCST')
        is left in place in the source and logged as a warning. The source folder is only
        removed once it is fully empty.
+    6. Conflicting files are never overwritten. Identical duplicates are removed; differing
+       files are both kept and one is renamed with a ``.conflict`` suffix.
 
     Raises
     ------
     TypeError:
-        If `config_folder`, `data_folder`, or `out_folder` are not of type `Path`.
+        If ``config_folder``, ``data_folder``, or ``out_folder`` are not of type ``Path``.
     FileNotFoundError:
-        If `config_folder` or `data_folder` do not exist.
+        If a source folder is missing and ``out_folder`` contains no session folders.
+    ValueError:
+        If no configs or adoptable data are found and ``out_folder`` contains no
+        session folders.
     """
+    if config_folder is None:
+        config_folder = settings.PSYM_PARTICIPANT_CONFIGS
+    if data_folder is None:
+        data_folder = settings.PSYM_CORE_DATA
+    if out_folder is None:
+        out_folder = settings.PSYCHOMETRIC_TESTS_DIR
 
     # Check that the folders are of type Path
     if not isinstance(config_folder, Path):
@@ -79,8 +89,10 @@ def fix_psychometric_tests_structure(
     if not isinstance(out_folder, Path):
         raise TypeError("out_folder must be of type Path.")
 
-    # Check that the folders exist
-    if not config_folder.exists():
+    # A complete or partial restructure can remove the task-first sources. Only
+    # require them when the output does not already contain sessions.
+    has_sessions = _has_session_folders(out_folder)
+    if not config_folder.exists() and not has_sessions:
         msg = f"config_folder does not exist: {config_folder}"
         # try to look for zip files in the parent directory
         # (psychometric-tests-sessions/ instead of psychometric-tests-sessions/core_data/...)
@@ -89,26 +101,25 @@ def fix_psychometric_tests_structure(
             zip_files = list(zip_search_path.glob("*.zip"))
             if zip_files:
                 zip_names = [f.name for f in zip_files]
-                msg += f"\nFound zip files in {zip_search_path}: {zip_names}. Find out if these zips include the desired data and unzip them."
+                msg += (
+                    f"\nFound zip files in {zip_search_path}: {zip_names}. "
+                    "Find out if these zips include the desired data and unzip them."
+                )
         raise FileNotFoundError(msg)
-    if not data_folder.exists():
+    if not data_folder.exists() and not has_sessions:
         raise FileNotFoundError(f"data_folder does not exist: {data_folder}")
 
     # Create out folder if it does not exist
-    if not out_folder.exists():
-        out_folder.mkdir(parents=True)
+    out_folder.mkdir(parents=True, exist_ok=True)
 
-    # Find config files
-    config_files = list(config_folder.glob("*.yaml"))
-    # Without any config files there is nothing to restructure unless there is
+    # Configs may already live in session folders after a partial restructure.
+    configs = _discover_config_files(config_folder, out_folder)
+    # Without any configs there is nothing to restructure unless there is
     # session data present that can be adopted regardless of a config.
-    if not config_files and not _has_adoptable_data(data_folder):
+    if not configs and not _has_adoptable_data(data_folder) and not has_sessions:
         raise ValueError(f"No configuration files ('*.yaml') found in {config_folder}.")
 
-    for config_file in config_files:
-        # Check if there is a corresponding data file
-        name = config_file.stem
-
+    for config_file in configs.values():
         with open(config_file) as f:
             try:
                 yaml.safe_load(f)
@@ -116,25 +127,19 @@ def fix_psychometric_tests_structure(
                 logger.error(f"Error reading configuration file {config_file}: {exc}")
                 continue
 
-        target_name = _normalize_session_name(name)
+        # Use Sid for robust matching of source data and session folders.
+        config_sid = _try_sid(config_file.stem)
+        session_folder = _resolve_session_folder(
+            out_folder, config_file.stem, config_sid
+        )
 
-        session_folder = out_folder / target_name
-        session_folder.mkdir(parents=True, exist_ok=True)
+        _move_session_data(session_folder, data_folder, config_file.stem, config_sid)
 
-        # Use Sid for robust matching of source data
-        try:
-            config_sid = Sid(name)
-        except (ValueError, TypeError):
-            config_sid = None
-
-        _move_session_data(session_folder, data_folder, name, config_sid)
-
-        # move the config file to the new session folder
-        new_config_path = session_folder / config_file.name
-        shutil.move(str(config_file), str(new_config_path))
+        # Move the config into the session folder unless it is already there.
+        _move_merge(config_file, session_folder / config_file.name)
 
     # Adopt any remaining session data that has no participant config.
-    _adopt_orphan_data(data_folder, out_folder)
+    _adopt_orphan_data(data_folder, out_folder, set(configs))
 
     # Run validation after restructuring
     validate_psychometric_data(config_folder, out_folder, is_restructured=True)
@@ -166,6 +171,72 @@ def _normalize_session_name(name: str) -> str:
         return name
 
 
+def _try_sid(name: str) -> Sid | None:
+    """Return a :class:`Sid` for *name*, or ``None`` when it is not SID-compliant."""
+    try:
+        return Sid(name)
+    except (ValueError, TypeError):
+        return None
+
+
+def _has_session_folders(out_folder: Path) -> bool:
+    """Return True if *out_folder* contains at least one SID-named session folder."""
+    if not out_folder.exists():
+        return False
+    return any(
+        child.is_dir() and _try_sid(child.name) is not None
+        for child in out_folder.iterdir()
+    )
+
+
+def _discover_config_files(config_folder: Path, out_folder: Path) -> dict[str, Path]:
+    """Map normalized session names to their participant config file.
+
+    Configs are discovered in the task-first source first and in the
+    session-first output second, so a rerun finds configs that were already
+    moved. The source config wins when both locations contain one.
+    """
+    configs: dict[str, Path] = {}
+    for folder, patterns in (
+        (config_folder, ("*.yaml",)),
+        (out_folder, ("*.yaml", "*/*.yaml")),
+    ):
+        if not folder.exists():
+            continue
+        for pattern in patterns:
+            for config_file in sorted(folder.glob(pattern)):
+                configs.setdefault(
+                    _normalize_session_name(config_file.stem), config_file
+                )
+    return configs
+
+
+def _resolve_session_folder(
+    out_folder: Path, name: str, config_sid: Sid | None
+) -> Path:
+    """Return the existing session folder for *name*, creating it when missing.
+
+    Exact normalized names win. Otherwise, a SID-compliant folder that
+    soft-matches the config SID is reused, so S1 and PT1 sessions do not create
+    duplicate folders.
+    """
+    target_name = _normalize_session_name(name)
+    exact = out_folder / target_name
+    if exact.exists():
+        return exact
+
+    if config_sid is not None and out_folder.exists():
+        for candidate in out_folder.iterdir():
+            if not candidate.is_dir():
+                continue
+            candidate_sid = _try_sid(candidate.name)
+            if candidate_sid is not None and config_sid.equals_soft(candidate_sid):
+                return candidate
+
+    exact.mkdir(parents=True, exist_ok=True)
+    return exact
+
+
 def _move_session_data(
     session_folder: Path, data_folder: Path, name: str, config_sid: Sid | None
 ) -> None:
@@ -195,7 +266,9 @@ def _move_session_data(
             _move_merge(old_path, new_test_path)
 
 
-def _adopt_orphan_data(data_folder: Path, out_folder: Path) -> None:
+def _adopt_orphan_data(
+    data_folder: Path, out_folder: Path, configured: set[str]
+) -> None:
     """Move session data that has no participant config into session-first folders.
 
     Collects the per-test subfolders still present in the task-first source after the
@@ -203,16 +276,17 @@ def _adopt_orphan_data(data_folder: Path, out_folder: Path) -> None:
     group into a session-first folder. No participant config YAML is generated; the
     session is processed later based on whatever data is available.
 
-    A single warning is emitted listing every session whose config is missing.
+    *configured* holds the normalized names of sessions that already have a config.
+    Data merging into those sessions does not produce a false missing-config
+    warning. A single warning is emitted for the remaining sessions.
     """
-    test_folders = list(settings.PSYCHOMETRIC_TEST_FOLDERS)
     if not data_folder.exists():
         return
 
     # Normalized session name -> {test folder name: source path}
     orphans: dict[str, dict[str, Path]] = {}
 
-    for test_name in test_folders:
+    for test_name in settings.PSYCHOMETRIC_TEST_FOLDERS:
         test_root = data_folder / test_name
         if not test_root.is_dir():
             continue
@@ -225,19 +299,21 @@ def _adopt_orphan_data(data_folder: Path, out_folder: Path) -> None:
     if not orphans:
         return
 
+    missing: list[str] = []
     for target_name, test_sources in sorted(orphans.items()):
-        session_folder = out_folder / target_name
-        session_folder.mkdir(parents=True, exist_ok=True)
+        session_folder = _resolve_session_folder(
+            out_folder, target_name, _try_sid(target_name)
+        )
         for test_name, src in test_sources.items():
-            dst = session_folder / test_name
-            dst.mkdir(parents=True, exist_ok=True)
-            _move_merge(src, dst)
+            _move_merge(src, session_folder / test_name)
+        if target_name not in configured:
+            missing.append(target_name)
 
-    missing = sorted(orphans)
-    logger.warning(
-        f"No participant config for {len(missing)} session(s); "
-        f"restructured data anyway (no config generated): {missing}"
-    )
+    if missing:
+        logger.warning(
+            f"No participant config for {len(missing)} session(s); "
+            f"restructured data anyway (no config generated): {sorted(missing)}"
+        )
 
 
 def _has_adoptable_data(data_folder: Path) -> bool:
@@ -252,13 +328,50 @@ def _has_adoptable_data(data_folder: Path) -> bool:
 
 
 def _move_merge(src: Path, dst: Path) -> None:
-    """Move *src* into *dst*, merging when *dst* already exists."""
+    """Move *src* to *dst*, merging directories without overwriting files.
+
+    Identical files are deduplicated silently. When the same path already exists
+    with different content, both files are kept: the incoming file is renamed
+    with a ``.conflict`` suffix and a warning reports both paths.
+    """
+    if src.resolve() == dst.resolve():
+        return
     if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(src), str(dst))
         return
-    for item in src.iterdir():
-        shutil.move(str(item), str(dst))
-    shutil.rmtree(src)
+    if src.is_dir() and dst.is_dir():
+        for item in src.iterdir():
+            _move_merge(item, dst / item.name)
+        src.rmdir()
+        return
+    if _files_equal(src, dst):
+        src.unlink()
+        return
+
+    conflict = _conflict_path(dst)
+    shutil.move(str(src), str(conflict))
+    logger.warning(
+        f"Conflicting files kept: '{dst}' and '{conflict}'. "
+        "Both files were preserved; review them before continuing."
+    )
+
+
+def _files_equal(a: Path, b: Path) -> bool:
+    """Return True if *a* and *b* are files with identical content."""
+    return a.is_file() and b.is_file() and filecmp.cmp(a, b, shallow=False)
+
+
+def _conflict_path(target: Path) -> Path:
+    """Return a non-existing path next to *target* with a ``.conflict`` suffix."""
+    suffixes = "".join(target.suffixes)
+    stem = target.name[: -len(suffixes)] if suffixes else target.name
+    candidate = target.parent / f"{stem}.conflict{suffixes}"
+    counter = 1
+    while candidate.exists():
+        candidate = target.parent / f"{stem}.conflict{counter}{suffixes}"
+        counter += 1
+    return candidate
 
 
 def _cleanup_source_after_restructure(config_folder: Path, data_folder: Path) -> None:

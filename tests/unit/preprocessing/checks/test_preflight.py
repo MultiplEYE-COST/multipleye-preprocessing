@@ -1128,6 +1128,28 @@ def test_pt_check_task_first_auto_restructure_core_data(pt_env):
     assert (restructured / "PLAB").is_dir()
 
 
+def test_pt_check_completes_partial_restructure(pt_env):
+    """Remaining task-first data is moved even when a session already exists."""
+    dc, pt_dir = pt_env
+    _make_session_first(pt_dir, sid="001_EN_UK_1_PT1", tests=["PLAB"])
+
+    config_dir = pt_dir / "participant_configs_EN_UK_1"
+    config_dir.mkdir()
+    (config_dir / "001_EN_UK_1_S1.yaml").write_text("dummy: true\n", encoding="utf-8")
+    data_dir = pt_dir / "psychometric_test_EN_UK_1"
+    (data_dir / "RAN" / "001_EN_UK_1_PT1").mkdir(parents=True)
+    (data_dir / "RAN" / "001_EN_UK_1_PT1" / "data.csv").write_text("dummy")
+
+    pt_warnings: list[str] = []
+    _check_psychometric_tests(dc, pt_warnings)
+
+    session = pt_dir / "001_EN_UK_1_PT1"
+    assert (session / "RAN" / "data.csv").exists()
+    assert (session / "001_EN_UK_1_S1.yaml").exists()
+    assert not config_dir.exists()
+    assert not data_dir.exists()
+
+
 def test_pt_check_no_folder(tmp_path: Path, monkeypatch):
     """Warns when psychometric-tests-sessions folder doesn't exist."""
     monkeypatch.setattr(
