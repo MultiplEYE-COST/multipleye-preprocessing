@@ -62,7 +62,8 @@ AOI preparation is tracked by `.aoi_manifest.json` in each prepared AOI folder. 
 records the AOI pipeline version, the UoA settings, the source and custom UoA hashes, and the
 expected outputs. The AOI folder is rebuilt from pristine source when any of these change.
 Custom UoA files, default-fixed AOIs and the applied units are kept in the `provenance/` folder
-so the prepared output can be reused without the raw data folder.
+so the prepared output can be reused without the raw data folder. Missing custom UoA files for
+text AOIs stop the preparation. Missing question UoA files only warn and keep the default units.
 
 (preprocessing_step_1)=
 

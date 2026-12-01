@@ -1,4 +1,5 @@
 import json
+import logging
 
 import pandas as pd
 import pytest
@@ -704,8 +705,24 @@ def test_missing_custom_uoa_folder_raises_when_enabled(
 
 
 @pytest.mark.parametrize("data_collection_name", ["MultiplEYE_DA_DK_Aalborg_1_2026"])
-def test_missing_custom_uoa_file_raises_when_enabled(
+def test_missing_text_uoa_raises_when_enabled(
     mock_data_collection_factory, monkeypatch, data_collection_name
+):
+    tmp_path, name, aoi_dir = mock_data_collection_factory(data_collection_name)
+    setup_stimulus_assets(tmp_path, name, aoi_dir)
+    _add_custom_uoa_files(aoi_dir)
+    (aoi_dir.parent / "custom_units_of_analysis" / "test_1_aoi.csv").unlink()
+    monkeypatch.setattr(settings, "CUSTOM_UOAS", True)
+    monkeypatch.setattr(settings, "UOA_COLUMN", "unit_of_analysis")
+    monkeypatch.setattr(settings, "UOA_IDX_COLUMN", "unit_of_analysis_idx")
+
+    with pytest.raises(FileNotFoundError, match="text AOIs"):
+        prepare_language_folder(name)
+
+
+@pytest.mark.parametrize("data_collection_name", ["MultiplEYE_DA_DK_Aalborg_1_2026"])
+def test_missing_question_uoa_warns_and_uses_default_units(
+    mock_data_collection_factory, monkeypatch, caplog, data_collection_name
 ):
     tmp_path, name, aoi_dir = mock_data_collection_factory(data_collection_name)
     setup_stimulus_assets(tmp_path, name, aoi_dir)
@@ -715,8 +732,15 @@ def test_missing_custom_uoa_file_raises_when_enabled(
     monkeypatch.setattr(settings, "UOA_COLUMN", "unit_of_analysis")
     monkeypatch.setattr(settings, "UOA_IDX_COLUMN", "unit_of_analysis_idx")
 
-    with pytest.raises(FileNotFoundError, match="no matching UoA file"):
+    with caplog.at_level(logging.WARNING):
         prepare_language_folder(name)
+
+    assert "question AOIs" in caplog.text
+    assert "Using default units" in caplog.text
+
+    _, pre_aoi = _prepared_stimulus_paths(tmp_path, name)
+    question_df = pd.read_csv(pre_aoi / "test_1_aoi_questions.csv")
+    assert "qword1" in set(question_df["unit_of_analysis"].astype(str))
 
 
 @pytest.mark.parametrize("data_collection_name", ["MultiplEYE_DA_DK_Aalborg_1_2026"])

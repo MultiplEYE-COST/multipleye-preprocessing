@@ -83,11 +83,15 @@ def prepare_aoi_folder(
             shutil.copy2(source_file, temp_path / source_file.name)
         _split_aoi_files(temp_path)
 
-        missing_custom_uoa: list[str] = []
+        missing_text_uoa: list[str] = []
+        missing_question_uoa: list[str] = []
         for aoi_file in sorted(temp_path.glob("[!.]*.csv")):
             custom_uoa_file = uoa_source / aoi_file.name if uoa_source else None
             if custom_uoa_file is not None and not custom_uoa_file.exists():
-                missing_custom_uoa.append(aoi_file.name)
+                if "_questions" in aoi_file.stem:
+                    missing_question_uoa.append(aoi_file.name)
+                else:
+                    missing_text_uoa.append(aoi_file.name)
                 custom_uoa_file = None
             prepare_aoi_file(
                 aoi_file,
@@ -99,10 +103,15 @@ def prepare_aoi_folder(
                 ),
             )
 
-        if missing_custom_uoa:
+        if missing_text_uoa:
             raise FileNotFoundError(
-                "Custom UoAs are enabled but no matching UoA file was found for: "
-                + ", ".join(sorted(missing_custom_uoa))
+                "Custom UoAs are enabled but no matching UoA file was found for "
+                "text AOIs: " + ", ".join(sorted(missing_text_uoa))
+            )
+        if missing_question_uoa:
+            logger.warning(
+                "No custom UoA files were found for question AOIs. Using default "
+                "units for: " + ", ".join(sorted(missing_question_uoa))
             )
 
         if not _outputs_valid(temp_path, fingerprint["outputs"]):
