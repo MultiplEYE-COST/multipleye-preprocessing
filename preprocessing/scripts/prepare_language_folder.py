@@ -6,17 +6,10 @@ import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
-import pandas as pd
-import polars as pl
-
-from ..mapping.aoi import add_custom_uoa
 from ..models.dcn import Dcn
 from ..scripts.restructure_psychometric_tests import fix_psychometric_tests_structure
 from ..utils.data_path_utils import check_data_collection_exists
 from ..utils.file_utils import _copytree, _to_win_long_path
-from ..utils.fix_multipleye_aoi_files import (
-    fix_aoi_file,
-)
 from ..utils.logging import get_logger
 from ..utils.stimulus_versions import (
     configured_version_suffixes,
@@ -24,6 +17,7 @@ from ..utils.stimulus_versions import (
     stimulus_folder_name,
     version_suffix_for_pid,
 )
+from .aoi_preparation import prepare_aoi_folder
 
 logger = get_logger()
 
@@ -225,17 +219,6 @@ def prepare_language_folder(data_collection_name: str | None = None):
                     "Please check and restructure or possibly unzip the stimulus folder."
                 )
 
-        # if aoi files are not yet split into questions and texts, do it here:
-        source_aoi_path = (
-            stimulus_folder_path
-            / f"aoi_stimuli_{dcn.lang.lower()}_{dcn.country.lower()}_{dcn.lab}"
-        )
-
-        destination_aoi_path = (
-            preprocessed_stimulus_path
-            / f"aoi_stimuli_{dcn.lang.lower()}_{dcn.country.lower()}_{dcn.lab}"
-        )
-
         # Check if stimulus assets have changed since last copy
         checksum_path = preprocessed_stimulus_path / ".copy_checksum"
         source_checksum = _compute_stimulus_checksum(stimulus_folder_path)
@@ -267,89 +250,11 @@ def prepare_language_folder(data_collection_name: str | None = None):
             dcn,
         )
 
-        if (  # check if it already contains 24 files and the fixed marker
-            destination_aoi_path.exists()
-            and len(list(destination_aoi_path.glob("[!.]*.csv"))) == 24
-            and (destination_aoi_path / ".fixed").exists()
-        ):
-            # Previously, aoi files contained the columns "word" instead of "unit_of_analysis"
-            # If the copied aoi file column names were not changed yet, we need to recalculate as the previous output is invalid
-            test_path = next(iter(destination_aoi_path.glob("[!.]*.csv")))
-            if "unit_of_analysis" in pl.read_csv(test_path, n_rows=0).columns:
-                logger.debug(
-                    f"AOI files already exist, are split and fixed in {destination_aoi_path}. Skipping."
-                )
-                continue
-
-            else:
-                logger.debug(
-                    "AOI files have outdated column names. Output needs to be recalculated."
-                )
-                settings.RECALCULATE = True
-
-        if not destination_aoi_path.exists():
-            if source_aoi_path.exists():
-                logger.debug(f"Copying AOI files to {destination_aoi_path}...")
-                _copytree(source_aoi_path, destination_aoi_path)
-            else:
-                logger.warning(f"Source AOI path {source_aoi_path} does not exist.")
-                continue
-
-        # get all aoi files in the preprocessed folder
-        aoi_files = list(destination_aoi_path.glob("[!.]*.csv"))
-        if len(aoi_files) == 12:
-            logger.info("Splitting AOI files into text and question AOIs...")
-            for aoi_file in aoi_files:
-                aoi_df = pd.read_csv(aoi_file)
-                # split the aoi_df into two parts, one for the stimulus and one for the questions
-                aoi_df_texts = aoi_df[
-                    ~aoi_df["page"].str.contains("question", na=False)
-                ]
-                aoi_df_texts.drop(
-                    columns=["question_image_version"], inplace=True, errors="ignore"
-                )
-                aoi_df_questions = aoi_df[
-                    aoi_df["page"].str.contains("question", na=False)
-                ]
-
-                aoi_df_texts.to_csv(aoi_file, sep=",", index=False, encoding="UTF-8")
-
-                question_path = destination_aoi_path / (
-                    aoi_file.stem + "_questions" + aoi_file.suffix
-                )
-                aoi_df_questions.to_csv(
-                    question_path, sep=",", index=False, encoding="UTF-8"
-                )
-
-            # Re-get files to include the new _questions files
-            aoi_files = list(destination_aoi_path.glob("*.csv"))
-
-        if len(aoi_files) == 24:
-            logger.info("Applying AOI fixes (remapping space and repairing labels)...")
-            for aoi_file in aoi_files:
-                fix_aoi_file(aoi_file)
-
-            if settings.CUSTOM_UOAS:
-                logger.info("Adding custom unit of analysis info to AOI files")
-                # merge uoa information into aoi files if uoa is enabled in the settings
-                for aoi_file in aoi_files:
-                    add_custom_uoa(
-                        stimuli_folder=preprocessed_stimulus_path,
-                        aoi_file=aoi_file,
-                        uoa_column_name=settings.UOA_COLUMN,
-                        uoa_idx_column_name=settings.UOA_IDX_COLUMN,
-                    )
-
-            # Create a marker file to indicate that these files have been fixed
-            (destination_aoi_path / ".fixed").touch()
-
-        elif len(aoi_files) == 0:
-            logger.warning(f"No AOI files found in '{destination_aoi_path}'.")
-        else:
-            raise ValueError(
-                f"Unexpected number of AOI files ({len(aoi_files)}) found in '{destination_aoi_path}'. "
-                "Expected 12 (not split) or 24 (already split into texts and questions)."
-            )
+        prepare_aoi_folder(
+            stimulus_folder_path,
+            preprocessed_stimulus_path,
+            dcn,
+        )
 
 
 def _copy_stimulus_assets(
@@ -402,21 +307,6 @@ def _copy_stimulus_assets(
     for pattern in ["[!.]*.xlsx", "[!.]*.xls", "[!.]*.csv"]:
         for file in source_stimulus_dir.glob(pattern):
             dest_file = dest_stimulus_dir / file.name
-            if not dest_file.exists():
-                shutil.copy2(
-                    _to_win_long_path(file) if os.name == "nt" else file,
-                    _to_win_long_path(dest_file) if os.name == "nt" else dest_file,
-                )
-
-    # 6. Copy Custom units of analysis, if applicable
-    uoa_folder = "custom_units_of_analysis"
-    uoa_dir = source_stimulus_dir / uoa_folder
-    dest_uoa = dest_stimulus_dir / "custom_units_of_analysis"
-    if uoa_dir.exists():
-        if not dest_uoa.exists():
-            os.mkdir(dest_uoa)
-        for file in uoa_dir.glob("*.csv"):
-            dest_file = dest_uoa / file.name
             if not dest_file.exists():
                 shutil.copy2(
                     _to_win_long_path(file) if os.name == "nt" else file,
