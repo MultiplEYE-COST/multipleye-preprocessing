@@ -939,32 +939,39 @@ def _check_psychometric_tests(
         )
         return
 
-    if _detect_session_first(pt_dir, test_names):
-        _validate_session_first(pt_dir, test_names, pt_warnings)
-        return
-
+    # Complete any remaining task-first source, even when some sessions are
+    # already restructured, instead of skipping it in the session-first check
+    # below.
+    source = None
     for base in [pt_dir, pt_dir / "core_data"]:
         config_path = base / f"participant_configs_{lang}_{country}_{lab}"
         data_path = base / f"psychometric_test_{lang}_{country}_{lab}"
+        if config_path.exists() or data_path.exists():
+            source = (config_path, data_path)
+            break
 
-        if config_path.exists() and data_path.exists():
-            logger.info(
-                f"Task-first psychometric test data found at {data_path}. "
-                f"Auto-restructuring to {pt_dir}..."
+    if source is not None:
+        config_path, data_path = source
+        logger.info(
+            f"Task-first psychometric test data found at {data_path}. "
+            f"Auto-restructuring to {pt_dir}..."
+        )
+        try:
+            from ..scripts.restructure_psychometric_tests import (
+                fix_psychometric_tests_structure,
             )
-            try:
-                from ..scripts.restructure_psychometric_tests import (
-                    fix_psychometric_tests_structure,
-                )
 
-                fix_psychometric_tests_structure(config_path, data_path)
-                logger.info("Psychometric tests restructured to session-first format.")
-            except Exception as e:
-                pt_warnings.append(
-                    f"Auto-restructuring psychometric tests failed: {e}. "
-                    "You can run 'restructure_psychometric_tests' CLI manually."
-                )
-            return
+            fix_psychometric_tests_structure(config_path, data_path)
+            logger.info("Psychometric tests restructured to session-first format.")
+        except Exception as e:
+            pt_warnings.append(
+                f"Auto-restructuring psychometric tests failed: {e}. "
+                "You can run 'restructure_psychometric_tests' CLI manually."
+            )
+
+    if _detect_session_first(pt_dir, test_names):
+        _validate_session_first(pt_dir, test_names, pt_warnings)
+        return
 
     archives = _find_archives(pt_dir)
     if archives:
