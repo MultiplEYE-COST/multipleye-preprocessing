@@ -1662,10 +1662,19 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
         "active rule"
     ]
     previous_rule = (df["category index"] - 1).map(rule_map)
-    df["perseveration"] = [
-        pd.notna(rule) and rule in matches
-        for rule, matches in zip(previous_rule, df["matched on categories"])
-    ]
+    
+    perseverations = []
+    for rule, matches in zip(previous_rule, df["matched on categories"]):
+        if pd.isna(rule) or pd.isna(matches):
+            perseverations.append(False)
+            continue
+
+        if rule in matches:
+            perseverations.append(True)
+        else:
+            perseverations.append(False)
+    df["perseveration"] = perseverations
+
     perseveration_percent = df["perseveration"].sum() / num_items
     perseveration_error_percent = (
         df["perseveration"] & ~df["success"]
