@@ -1598,12 +1598,24 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
     Parameters
     ----------
     wcst_dir : Path
-        Path to the folder containing WCST data.
+        Path to the folder containing the BCST csv file. Require columns:
+            - rt: reaction time in seconds
+            - success: Boolean for correct/incorrect answers
+            - matched on categories: List of strings with categories that the selected answer matches on
+            - active rule: string representing the currently active matching rule
+            - win streak: Number of consecutively correct answers. After 5 correct answers, the active rule switches
 
     Returns
     -------
     dict
-        A dictionary with 'WCST_rt_mean_sec', 'WCST_accuracy', 'WCST_num_items', 'WCST_error_percent', 'WCST_num_categories', 'WCST_perseveration_percent', 'WCST_perseveration_error_percent'.
+        A dictionary with the following measures. Only trials with no NaN values in any of the needed columns are considered:
+            - 'WCST_rt_mean_sec': Mean reaction time in seconds
+            - 'WCST_accuracy': Ratio of correctly answered trials
+            - 'WCST_num_items': Number of trials with no NaN values across all required columns
+            - 'WCST_error_percent': Ratio of incorrectly answered trials
+            - 'WCST_num_categories': Number of categories with a win streak of 5
+            - 'WCST_perseveration_percent': Ratio of answers that would be correct for the previous category
+            - 'WCST_perseveration_error_percent': Ratio of incorrect answers that would have been correct for the previous category
 
     Raises
     ------
@@ -1646,6 +1658,8 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
             f"\nDetail: {err}"
         ) from err
 
+    
+    df = df.dropna(axis=0, how="any", subset=["rt", "success", "matched on categories", "active rule", "win streak"])
     rt_mean, accuracy, num_items = _reaction_time_accuracy(
         df,
         reaction_time_col="rt",
@@ -1653,7 +1667,7 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
         min_rt=0.0,
         max_rt=float("inf"),
     )
-    total_trials = len(df)
+
 
     error_percent = 1 - accuracy
     complete_categories = (df["win streak"] == 5).sum()
@@ -1663,23 +1677,12 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
         "active rule"
     ]
     previous_rule = (df["category index"] - 1).map(rule_map)
+    df["perseveration"] = [rule in matches for rule, matches in zip(previous_rule, df["matched on categories"])]
 
-    perseverations = []
-    for rule, matches in zip(previous_rule, df["matched on categories"]):
-        if pd.isna(rule) or pd.isna(matches):
-            perseverations.append(False)
-            continue
-
-        if rule in matches:
-            perseverations.append(True)
-        else:
-            perseverations.append(False)
-    df["perseveration"] = perseverations
-
-    perseveration_percent = df["perseveration"].sum() / total_trials
+    perseveration_percent = df["perseveration"].sum() / num_items
     perseveration_error_percent = (
         df["perseveration"] & df["success"].eq(0)
-    ).sum() / total_trials
+    ).sum() / num_items
 
     return {
         "WCST_rt_mean_sec": rt_mean,
