@@ -1,6 +1,5 @@
 """Functions for saving data."""
 
-import contextlib
 import json
 from pathlib import Path
 
@@ -8,6 +7,7 @@ import polars as pl
 import pymovements as pm
 
 from ..models.sid import Sid
+from ..utils.column_nesting import unnest_frame_if_nested, unnest_if_nested
 from ..utils.durations import durations_to_ms
 
 
@@ -24,21 +24,27 @@ def save_raw_data(sid: Sid, data: pm.Gaze) -> None:
 
     Notes
     -----
-    Samples are expected to be nested (pixel, position and velocity list columns), as produced by
-    the preprocessing pipeline. If they are already unnested, pymovements emits a warning.
+    Samples are unnested before saving if the pixel, position or velocity columns
+    are still list-typed. Already unnested samples are accepted unchanged.
     """
     directory = sid.raw_data_dir
     directory.mkdir(parents=True, exist_ok=True)
 
-    trials = data.split(by=["trial", "stimulus"])
+    # Work on the samples frame directly. Gaze.clone() and Gaze.split() build
+    # new Gaze objects, which emit a "no components could be inferred" warning
+    # for already unnested samples.
+    samples = unnest_frame_if_nested(
+        data.samples,
+        ["pixel", "position", "velocity"],
+    )
 
-    for trial in trials:
-        trial_id = trial.metadata["trial"]
-        stimulus = trial.metadata["stimulus"]
+    for (trial_id, stimulus), trial in samples.partition_by(
+        ["trial", "stimulus"],
+        as_dict=True,
+        include_key=False,
+    ).items():
         filename = f"{sid!s}_{trial_id}_{stimulus}_raw_data.csv"
-
-        trial.unnest()
-        trial.samples = trial.samples[
+        trial = trial.select(
             "time",
             "pixel_x",
             "pixel_y",
@@ -48,9 +54,8 @@ def save_raw_data(sid: Sid, data: pm.Gaze) -> None:
             "velocity_y",
             "pupil",
             "page",
-        ]
-
-        trial.save_samples(directory / filename)
+        )
+        durations_to_ms(trial).write_csv(directory / filename)
 
 
 def save_events_data(
@@ -97,9 +102,8 @@ def save_events_data(
 
     data_copy = data.clone()
     # The location column may already be unnested (e.g. when fixation correction ran before
-    # saving), which makes unnest a no-op that only emits a warning.
-    with contextlib.suppress(Warning):
-        data_copy.events.unnest()
+    # saving), so only unnest it when it is still list-typed.
+    unnest_if_nested(data_copy.events, data_copy.events.frame, ["location"])
 
     events = durations_to_ms(
         data_copy.events.frame.filter(pl.col("name") == event_type)
@@ -134,12 +138,9 @@ def save_scanpaths(sid: Sid, data: pm.Gaze) -> None:
 
     new_data = data.clone()
 
-    try:
-        new_data.unnest()
-        new_data.events.unnest()
-    except Warning:
-        # if the columns are already unnested there is a Warning (which interrupts)
-        pass
+    # Scanpaths only use the events frame, so the samples do not need to be
+    # unnested here. Loaded event files are already flat.
+    unnest_if_nested(new_data.events, new_data.events.frame, ["location"])
 
     trials = new_data.events.split(by="trial", as_dict=False)
 
