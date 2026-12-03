@@ -1047,7 +1047,6 @@ def test_pt_check_session_first_valid(pt_env):
     _make_session_first(pt_dir)
     pt_warnings: list[str] = []
     _check_psychometric_tests(dc, pt_warnings)
-    print(pt_warnings)
     assert pt_warnings == []
 
 
