@@ -296,27 +296,27 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
                     f"[{session.name}] PLAB test skipped: {err!s}"
                 )
 
-        # WCST
-        wcst_dir = session / settings.PSYM_WCST_DIR
-        if wcst_dir.exists():
+        # BCST
+        bcst_dir = session / settings.PSYM_BCST_DIR
+        if bcst_dir.exists():
             try:
-                res_wcst = preprocess_wcst(wcst_dir)
-                detailed_row.update(res_wcst)
-                overview_row["WCST_rt_mean_sec"] = res_wcst["WCST_rt_mean_sec"]
-                overview_row["WCST_accuracy"] = res_wcst["WCST_accuracy"]
-                overview_row["WCST_num_items"] = res_wcst["WCST_num_items"]
-                overview_row["WCST_error_percent"] = res_wcst["WCST_error_percent"]
-                overview_row["WCST_num_categories"] = res_wcst["WCST_num_categories"]
-                overview_row["WCST_perseveration_percent"] = res_wcst[
-                    "WCST_perseveration_percent"
+                res_bcst = preprocess_bcst(bcst_dir)
+                detailed_row.update(res_bcst)
+                overview_row["BCST_rt_mean_sec"] = res_bcst["BCST_rt_mean_sec"]
+                overview_row["BCST_accuracy"] = res_bcst["BCST_accuracy"]
+                overview_row["BCST_num_items"] = res_bcst["BCST_num_items"]
+                overview_row["BCST_error_percent"] = res_bcst["BCST_error_percent"]
+                overview_row["BCST_num_categories"] = res_bcst["BCST_num_categories"]
+                overview_row["BCST_perseveration_percent"] = res_bcst[
+                    "BCST_perseveration_percent"
                 ]
-                overview_row["WCST_perseveration_error_percent"] = res_wcst[
-                    "WCST_perseveration_error_percent"
+                overview_row["BCST_perseveration_error_percent"] = res_bcst[
+                    "BCST_perseveration_error_percent"
                 ]
-                overview_row["WCST_Done"] = 1
+                overview_row["BCST_Done"] = 1
             except ValueError as err:
                 get_logger(__name__).debug(
-                    f"[{session.name}] WCST test skipped: {err!s}"
+                    f"[{session.name}] BCST test skipped: {err!s}"
                 )
 
         # Collect the wide per-session row containing all summary and detailed metrics.
@@ -339,7 +339,7 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
         "Flanker_Done",
         "WikiVocab_Done",
         "PLAB_Done",
-        "WCST_Done",
+        "BCST_Done",
     ]
     # Merge the _Done flags (present on overview rows) into the detailed rows.
     overview_df = pd.DataFrame(overview_rows)
@@ -492,7 +492,7 @@ def _is_valid_folder(folder: Path) -> bool:
     return folder.is_dir() and folder.stem[:3].isdigit() and folder.stem[3] == "_"
 
 
-_TEST_ORDER = ["LWMC", "RAN", "Stroop", "Flanker", "WikiVocab", "PLAB", "WCST"]
+_TEST_ORDER = ["LWMC", "RAN", "Stroop", "Flanker", "WikiVocab", "PLAB", "BCST"]
 
 
 def _ordered_psychometric_columns(
@@ -581,7 +581,7 @@ def _warn_missing_tests_in_merged_overview(
             "LWMC_SSTM_Done",
         ],
         "WikiVocab": ["WikiVocab_Done"],
-        "WCST": ["WCST_Done"],
+        "WCST": ["BCST_Done"],
     }
 
     # Aggregate expected flags across all session-level config files per base SID.
@@ -1568,12 +1568,12 @@ def preprocess_plab(plab_dir: Path) -> dict:
     }
 
 
-def preprocess_wcst(wcst_dir: Path) -> dict:
-    """Preprocess WCST (Berg/Wisconsin Card Sorting Test) CSV data.
+def preprocess_bcst(bcst_dir: Path) -> dict:
+    """Preprocess BCST (Berg Card Sorting Test) CSV data. The Berg Card Sorting Test is very similar to the widely known Wisconsin Card Sorting Test.
 
     Computes mean reaction time and error percentage, number of completed categories, percentage of perseveration trials and percentage of perseveration errors.
 
-    **WCST test**: The WCST is a test of executive function, specifically cognitive flexibility, developed by Berg (1948).
+    **BCST test**: The BCST is a test of executive function, specifically cognitive flexibility, developed by Berg (1948).
     Participants need to sort cards according to a hidden rule that switches after a participant has answered correctly 5-times consecutively.
     Participants receive feedback on every trial as to whether their answer was correct or incorrect.
 
@@ -1597,7 +1597,7 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
 
     Parameters
     ----------
-    wcst_dir : Path
+    bcst_dir : Path
         Path to the folder containing the BCST csv file. Require columns:
             - rt: reaction time in seconds
             - success: Boolean for correct/incorrect answers
@@ -1609,13 +1609,13 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
     -------
     dict
         A dictionary with the following measures. Only trials with no NaN values in any of the needed columns are considered:
-            - 'WCST_rt_mean_sec': Mean reaction time in seconds
-            - 'WCST_accuracy': Ratio of correctly answered trials
-            - 'WCST_num_items': Number of trials with no NaN values across all required columns
-            - 'WCST_error_percent': Ratio of incorrectly answered trials
-            - 'WCST_num_categories': Number of categories with a win streak of 5
-            - 'WCST_perseveration_percent': Ratio of answers that would be correct for the previous category
-            - 'WCST_perseveration_error_percent': Ratio of incorrect answers that would have been correct for the previous category
+            - 'BCST_rt_mean_sec': Mean reaction time in seconds
+            - 'BCST_accuracy': Ratio of correctly answered trials
+            - 'BCST_num_items': Number of trials with no NaN values across all required columns
+            - 'BCST_error_percent': Ratio of incorrectly answered trials
+            - 'BCST_num_categories': Number of categories with a win streak of 5
+            - 'BCST_perseveration_percent': Ratio of answers that would be correct for the previous category
+            - 'BCST_perseveration_error_percent': Ratio of incorrect answers that would have been correct for the previous category
 
     Raises
     ------
@@ -1624,7 +1624,7 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
     """
     try:
         df = _find_one_filetype_with_columns(
-            wcst_dir,
+            bcst_dir,
             ["rt", "success", "matched on categories", "active rule", "win streak"],
             allow_nan=True,
         )
@@ -1633,15 +1633,15 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
         try:
             psym_dir = settings.PSYCHOMETRIC_TESTS_DIR
             if (
-                wcst_dir.is_absolute()
+                bcst_dir.is_absolute()
                 and psym_dir.is_absolute()
-                and wcst_dir.is_relative_to(psym_dir)
+                and bcst_dir.is_relative_to(psym_dir)
             ):
-                display_path = str(wcst_dir.relative_to(psym_dir))
+                display_path = str(bcst_dir.relative_to(psym_dir))
             else:
-                display_path = wcst_dir.name
+                display_path = bcst_dir.name
         except (ValueError, AttributeError):
-            display_path = wcst_dir.name
+            display_path = bcst_dir.name
 
         import re
 
@@ -1653,7 +1653,7 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
                 see_also = f" See '{display_path}/" + "', '".join(csv_files) + "'."
 
         raise ValueError(
-            f"WCST results missing or incomplete in '{display_path}'. "
+            f"BCST results missing or incomplete in '{display_path}'. "
             f"Please check if the experiment was interrupted or if the data was recorded correctly.{see_also} "
             f"\nDetail: {err}"
         ) from err
@@ -1685,13 +1685,13 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
     ).sum() / num_items
 
     return {
-        "WCST_rt_mean_sec": rt_mean,
-        "WCST_accuracy": accuracy,
-        "WCST_num_items": num_items,
-        "WCST_error_percent": error_percent,
-        "WCST_num_categories": complete_categories,
-        "WCST_perseveration_percent": perseveration_percent,
-        "WCST_perseveration_error_percent": perseveration_error_percent,
+        "BCST_rt_mean_sec": rt_mean,
+        "BCST_accuracy": accuracy,
+        "BCST_num_items": num_items,
+        "BCST_error_percent": error_percent,
+        "BCST_num_categories": complete_categories,
+        "BCST_perseveration_percent": perseveration_percent,
+        "BCST_perseveration_error_percent": perseveration_error_percent,
     }
 
 

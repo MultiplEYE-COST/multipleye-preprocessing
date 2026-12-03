@@ -881,8 +881,8 @@ class Settings:
         #: Subfolder name for WikiVocab tests.
         self.PSYM_WIKIVOCAB_DIR = Path("WikiVocab/")
 
-        #: Subfolder name for WCST tests.
-        self.PSYM_WCST_DIR = Path("WCST/")
+        #: Subfolder name for BCST tests.
+        self.PSYM_BCST_DIR = Path("WCST/")
 
         # --- GAZE PATTERNS AND EVENT PROPERTIES ---
 
@@ -1258,8 +1258,8 @@ class Settings:
             ("stroop_flanker", "PSYM_STROOP_FLANKER_DIR"),
             ("plab", "PSYM_PLAB_DIR"),
             ("wiki_vocab", "PSYM_WIKIVOCAB_DIR"),
-            ("wcst", "PSYM_WCST_DIR"),
-            ("bcst", "PSYM_WCST_DIR"),
+            ("wcst", "PSYM_BCST_DIR"),
+            ("bcst", "PSYM_BCST_DIR"),
         ):
             if flag in normalized:
                 setattr(self, setting_name, Path(normalized[flag]) / "")

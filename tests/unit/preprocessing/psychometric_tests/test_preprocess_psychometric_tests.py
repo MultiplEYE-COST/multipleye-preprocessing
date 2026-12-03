@@ -18,7 +18,7 @@ from preprocessing.psychometric_tests.preprocess_psychometric_tests import (
     preprocess_plab,
     preprocess_ran,
     preprocess_stroop,
-    preprocess_wcst,
+    preprocess_bcst,
     preprocess_wikivocab,
 )
 
@@ -1152,23 +1152,23 @@ def test_preprocess_lwmc_errors(tmp_path: Path, make_text_file, prep, error_msg)
                 (300, True, ["number"], "number", 5),
             ],
             {
-                "WCST_rt_mean_sec": 200.0,
-                "WCST_accuracy": 3 / 5,
-                "WCST_num_items": 5,
-                "WCST_error_percent": 2 / 5,
-                "WCST_num_categories": 2,
-                "WCST_perseveration_percent": 2 / 5,
-                "WCST_perseveration_error_percent": 1 / 5,
+                "BCST_rt_mean_sec": 200.0,
+                "BCST_accuracy": 3 / 5,
+                "BCST_num_items": 5,
+                "BCST_error_percent": 2 / 5,
+                "BCST_num_categories": 2,
+                "BCST_perseveration_percent": 2 / 5,
+                "BCST_perseveration_error_percent": 1 / 5,
             },
         ),
     ],
 )
-def test_preprocess_wcst_basic(tmp_path: Path, make_text_file, rows, expected):
+def test_preprocess_bcst_basic(tmp_path: Path, make_text_file, rows, expected):
     folder = tmp_path / "session" / "WCST"
     header = ("rt", "success", "matched on categories", "active rule", "win streak")
     df = pd.DataFrame(rows, columns=header)
     csv_string = df.to_csv(path_or_buf=None, index=False)
-    make_text_file(folder / "wcst.csv", body=csv_string)
-    out = preprocess_wcst(folder)
+    make_text_file(folder / "bcst.csv", body=csv_string)
+    out = preprocess_bcst(folder)
     for key, exp in expected.items():
         assert out[key] == pytest.approx(exp)
