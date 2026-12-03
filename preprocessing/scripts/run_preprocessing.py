@@ -1,4 +1,3 @@
-import contextlib
 import os
 from argparse import ArgumentParser
 
@@ -18,6 +17,7 @@ from ..data_collection.participant_table import (
     write_participants_table,
     write_participants_yaml,
 )
+from ..utils.column_nesting import unnest_if_nested
 from ..utils.logging import get_logger
 from ..utils.pq_normalisation import write_pq_assets
 
@@ -327,11 +327,15 @@ def run_preprocessing(config_path: str | None = None):
 
                     preprocessing.detect_fixations(gaze)
 
-                    # Unnest event columns (e.g. location struct -> location_x/location_y)
-                    # so downstream code doesn't need to handle struct columns.
+                    # Unnest event columns (e.g. location list -> location_x/location_y)
+                    # so downstream code consistently sees flat columns. Cached event
+                    # files are already flat.
                     if gaze is not None and gaze.events is not None:
-                        with contextlib.suppress(Warning):
-                            gaze.events.unnest()
+                        unnest_if_nested(
+                            gaze.events,
+                            gaze.events.frame,
+                            ["location"],
+                        )
 
                     correction_columns = []
                     if settings.RUN_FIXATION_CORRECTION:
@@ -425,11 +429,15 @@ def run_preprocessing(config_path: str | None = None):
                         gaze,
                     )
 
-                    # Unnest event columns (e.g. location struct -> location_x/location_y)
-                    # so downstream code doesn't need to handle struct columns.
+                    # Unnest event columns (e.g. location list -> location_x/location_y)
+                    # so downstream code consistently sees flat columns. Cached event
+                    # files are already flat.
                     if gaze is not None and gaze.events is not None:
-                        with contextlib.suppress(Warning):
-                            gaze.events.unnest()
+                        unnest_if_nested(
+                            gaze.events,
+                            gaze.events.frame,
+                            ["location"],
+                        )
 
             else:
                 # Saccade detection is disabled

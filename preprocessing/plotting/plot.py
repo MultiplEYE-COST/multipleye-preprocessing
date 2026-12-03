@@ -16,6 +16,7 @@ from matplotlib.patches import Circle
 
 from ..config import settings
 from ..data_collection.stimulus import Stimulus
+from ..utils.column_nesting import unnest_if_nested
 from ..utils.durations import durations_to_ms
 
 _SAMPLE_COLUMNS = ["pixel_x", "pixel_y"]
@@ -31,7 +32,7 @@ def build_page_frames(gaze: pm.Gaze):
     session once per page and per stimulus.
     """
     data = gaze.clone()
-    data.unnest(["pixel", "position", "velocity"])
+    unnest_if_nested(data, data.samples, ["pixel", "position", "velocity"])
 
     # pymovements event durations are Duration; plots scale by numeric ms.
     events_frame = durations_to_ms(data.events.frame)
@@ -89,7 +90,7 @@ def plot_gaze(
 ) -> None:
     if data is None:
         data = gaze.clone()
-        data.unnest(["pixel", "position", "velocity"])
+        unnest_if_nested(data, data.samples, ["pixel", "position", "velocity"])
 
     # pymovements event durations are Duration; Circle radii use numeric ms.
     if data.events is not None:

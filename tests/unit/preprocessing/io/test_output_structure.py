@@ -125,12 +125,16 @@ def test_save_raw_data_nested_samples_does_not_warn(tmp_path, dummy_gaze, sid_st
 
 
 @pytest.mark.parametrize("sid_str", SID_STRINGS)
-def test_save_raw_data_warns_for_unnested_samples(dummy_gaze, sid_str):
+def test_save_raw_data_accepts_unnested_samples(dummy_gaze, sid_str):
     sid = Sid(sid_str)
     dummy_gaze.unnest()
 
-    with pytest.warns(UserWarning, match="No columns to unnest"):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         save_raw_data(sid, dummy_gaze)
+
+    saved_file = sid.raw_data_dir / f"{sid!s}_trial_1_Enc_WikiMoon_1_raw_data.csv"
+    assert pl.read_csv(saved_file).columns == RAW_DATA_COLUMNS
 
 
 @pytest.mark.parametrize("event_type", ["fixation", "saccade"])
@@ -177,6 +181,98 @@ def test_save_events_data_writes_duration_dtype_as_milliseconds(
     assert frame["onset"].dtype == pl.Int64
     assert frame["duration"].dtype == pl.Int64
     assert frame["duration"].to_list() == [1]
+
+
+@pytest.mark.parametrize("event_type", ["fixation", "saccade"])
+@pytest.mark.parametrize("sid_str", SID_STRINGS)
+def test_save_events_data_accepts_flat_events(dummy_gaze, sid_str, event_type):
+    sid = Sid(sid_str)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        save_events_data(
+            event_type,
+            sid,
+            "trial",
+            ["trial", "stimulus"],
+            ["onset", "duration", "location_x", "location_y", "page"],
+            dummy_gaze,
+        )
+
+    directory = sid.fixations_dir if event_type == "fixation" else sid.saccades_dir
+    saved = next(directory.glob(f"*_{event_type}.csv"))
+    frame = pl.read_csv(saved)
+    assert {"location_x", "location_y"}.issubset(frame.columns)
+
+
+@pytest.mark.parametrize("event_type", ["fixation", "saccade"])
+@pytest.mark.parametrize("sid_str", SID_STRINGS)
+def test_save_events_data_unnests_nested_location(dummy_gaze, sid_str, event_type):
+    sid = Sid(sid_str)
+    dummy_gaze.events.frame = dummy_gaze.events.frame.with_columns(
+        pl.concat_list([pl.col("location_x"), pl.col("location_y")]).alias("location")
+    ).drop("location_x", "location_y")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        save_events_data(
+            event_type,
+            sid,
+            "trial",
+            ["trial", "stimulus"],
+            ["onset", "duration", "location_x", "location_y", "page"],
+            dummy_gaze,
+        )
+
+    directory = sid.fixations_dir if event_type == "fixation" else sid.saccades_dir
+    saved = next(directory.glob(f"*_{event_type}.csv"))
+    frame = pl.read_csv(saved)
+    expected_x = 100.0 if event_type == "fixation" else 101.0
+    assert "location" not in frame.columns
+    assert frame["location_x"].to_list() == [expected_x]
+
+
+@pytest.mark.parametrize("event_type", ["fixation", "saccade"])
+@pytest.mark.parametrize("sid_str", SID_STRINGS)
+def test_save_events_data_is_idempotent_across_reload(dummy_gaze, sid_str, event_type):
+    sid = Sid(sid_str)
+    file_columns = ["onset", "duration", "location_x", "location_y", "page"]
+
+    save_events_data(
+        event_type,
+        sid,
+        "trial",
+        ["trial", "stimulus"],
+        file_columns,
+        dummy_gaze,
+    )
+    loaded_gaze = load_trial_level_events_data(dummy_gaze, sid, event_type)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        save_events_data(
+            event_type,
+            sid,
+            "trial",
+            ["trial", "stimulus"],
+            file_columns,
+            loaded_gaze,
+        )
+
+    directory = sid.fixations_dir if event_type == "fixation" else sid.saccades_dir
+    saved = next(directory.glob(f"*_{event_type}.csv"))
+    assert {"location_x", "location_y"}.issubset(pl.read_csv(saved).columns)
+
+
+@pytest.mark.parametrize("sid_str", SID_STRINGS)
+def test_save_scanpaths_accepts_flat_events(dummy_gaze, sid_str):
+    sid = Sid(sid_str)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        save_scanpaths(sid, dummy_gaze)
+
+    assert (sid.scanpaths_dir / f"{sid!s}_trial_1_Enc_WikiMoon_1_scanpath.csv").exists()
 
 
 @pytest.mark.parametrize("sid_str", SID_STRINGS)
