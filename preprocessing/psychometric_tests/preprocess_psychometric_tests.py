@@ -1653,6 +1653,7 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
         min_rt=0.0,
         max_rt=float("inf"),
     )
+    total_trials = len(df)
 
     error_percent = 1 - accuracy
     complete_categories = (df["win streak"] == 5).sum()
@@ -1675,10 +1676,10 @@ def preprocess_wcst(wcst_dir: Path) -> dict:
             perseverations.append(False)
     df["perseveration"] = perseverations
 
-    perseveration_percent = df["perseveration"].sum() / num_items
+    perseveration_percent = df["perseveration"].sum() / total_trials
     perseveration_error_percent = (
         df["perseveration"] & df["success"].eq(0)
-    ).sum() / num_items
+    ).sum() / total_trials
 
     return {
         "WCST_rt_mean_sec": rt_mean,
