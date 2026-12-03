@@ -11,7 +11,7 @@
 # ----------------------- User Parameters -----------------------
 
 # --- REQUIRED ---
-# Unique identifier for the data collection.
+# Unique identifier for the data collection. Called DCN.
 # Format: MultiplEYE_[LANGUAGE]_[COUNTRY]_[LAB]_[COLLECTION_NUMBER]_[YEAR]
 # Example: MultiplEYE_DA_DK_Aalborg_1_2026
 data_collection_name: "REPLACE_WITH_YOUR_COLLECTION_NAME"
@@ -35,7 +35,7 @@ exclude_sessions: []
 # Whether to include sessions from the pilot folder.
 include_pilots: false
 
-# The expected sampling rate of the eye tracker in Hertz.
+# The expected sampling rate of the eye tracker in Hertz. Pick the most frequent one if multiple.
 expected_sampling_rate_hz: 1000
 
 # Whether to use aoi overlay or only stimulus images for plotting.
@@ -125,9 +125,10 @@ stimulus_versions:
     #   - "010"
 
 # ----------------------- Participant Groups -----------------------
-# Optional. By default one row per PID is written to participants.csv.
-# Use groups when one participant used more than one PID, or when a PID must be
-# split across sessions. A group includes exactly what it lists:
+# Optional. By default each participant gets one ID (=PID) and one row per PID is written to participants.csv.
+# Use groups when one participant used more than one PID, or when the data for one a PID was, e.g.,
+# accidentally collected across multiple sessions, but only one session ID is valid and should be read for this PID.
+# A group includes exactly what it lists:
 # - pids only: all sessions of those PIDs.
 # - pids + sessions: only the listed session IDs.
 # Labels must be unique 3-digit IDs and a PID may appear in only one group.
