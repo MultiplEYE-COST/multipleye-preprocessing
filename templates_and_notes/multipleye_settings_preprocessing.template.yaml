@@ -7,16 +7,33 @@
 # working directory as `multipleye_settings_preprocessing.yaml` and stops.
 # You must edit the copied file (especially data_collection_name) and rerun.
 # Docs: https://multipleye-cost.github.io/multipleye-preprocessing/guide/configuration/
+#
+# This settings file is for the MultiplEYE and MeRID datasets only.
+#
+# This file has four parts:
+# 1. REQUIRED SETTINGS: you must fill these in.
+# 2. COMMON SETTINGS: check these and change them where needed. Some of them
+#    are only needed in special cases, as explained in their comments.
+# 3. METHODOLOGICAL SETTINGS: may be changed, but only after careful
+#    consideration. Report any change.
+# 4. SETTINGS THAT SHOULD NOT BE CHANGED: carefully chosen fixed values.
+#
+# All settings you use are recorded together with the processed data, so that
+# every decision about how the data was processed is documented.
 
-# ----------------------- User Parameters -----------------------
+# =============================================================================
+# 1. REQUIRED SETTINGS
+# =============================================================================
 
-# --- REQUIRED ---
-# Unique identifier for the data collection.
+# Unique identifier for the data collection. Called DCN.
 # Format: MultiplEYE_[LANGUAGE]_[COUNTRY]_[LAB]_[COLLECTION_NUMBER]_[YEAR]
 # Example: MultiplEYE_DA_DK_Aalborg_1_2026
 data_collection_name: "REPLACE_WITH_YOUR_COLLECTION_NAME"
 
-# --- COMMON SETTINGS (frequently changed) ---
+# =============================================================================
+# 2. COMMON SETTINGS
+# =============================================================================
+
 # The type of experiment being processed.
 experiment_type: "MultiplEYE" # MultiplEYE or MeRID
 
@@ -35,7 +52,7 @@ exclude_sessions: []
 # Whether to include sessions from the pilot folder.
 include_pilots: false
 
-# The expected sampling rate of the eye tracker in Hertz.
+# The expected sampling rate of the eye tracker in Hertz. Pick the most frequent one if multiple.
 expected_sampling_rate_hz: 1000
 
 # Whether to use aoi overlay or only stimulus images for plotting.
@@ -44,15 +61,114 @@ plot_aoi_overlay: true
 # Whether to copy AOI images overlay to the output directory.
 copy_aoi_images_overlay: false
 
-# Whether this language uses custom units of analysis (aois) instead of the default MultiplEYE aois (white space delimited)
+# --- UNITS OF ANALYSIS ---
+# The units of analysis (e.g. words) come with the AOI files of the stimuli. By
+# default, they are white-space delimited. Set custom_uoas to true to use your own
+# units instead (e.g. for languages without white spaces between words).
 # If custom uoas are provided, these will be used for calculations like reading measures.
-# The uoa level (e.g. words, morphemes) will be passed on as metadata
+# The uoa level (e.g. words, morphemes) will be passed on as metadata.
 custom_uoas: false
 uoa_column: "unit_of_analysis"
 uoa_idx_column: "unit_of_analysis_idx"
 uoa_level: "white-space delimited"
 
-# ----------------------- Language Tree -----------------------
+# --- PIPELINE STAGES ---
+# Switch individual processing steps on (true) or off (false). Switching steps
+# off can be useful while testing.
+# Whether to run the preflight input file check before processing.
+RUN_PREFLIGHT_CHECK: true
+# Whether to perform fixation detection.
+RUN_FIXATION_DETECTION: true
+# Whether to perform saccade detection.
+RUN_SACCADE_DETECTION: true
+# Whether to perform reading measures calculation.
+RUN_READING_MEASURES: true
+# Whether to collect comprehension question answers.
+RUN_COMPREHENSION_ANSWERS: true
+# Whether to create sanity check reports.
+RUN_SANITY_CHECKS: true
+# Whether to process psychometric tests.
+RUN_PSYCHOMETRIC_TESTS: true
+
+# --- EDF TO ASC CONVERSION ---
+# Whether to force reconversion of EDF files to ASC even if output exists.
+force_reconvert_asc: false
+# Number of parallel edf2asc processes used to convert EDF to ASC.
+# edf2asc is single-threaded per file, so conversion is parallelised by running
+# several processes at once. Raise/lower this for your machine (the code default
+# when unset is min(4, CPU count)). If you don't understand this setting, leave it at 4. It is not strictly needed.
+edf2asc_workers: 4
+
+# --- STIMULUS CONTENT VERSIONS ---
+# Only needed if your lab used MULTIPLE stimulus folders, e.g. after
+# correcting spelling/grammar errors in the stimuli mid-collection.
+# The pipeline then uses a per-version stimulus folder instead of a single
+# suffix-less folder (``stimuli_<dcn>/``). Each version folder has its own lab
+# configuration, so versions may differ in Script_direction and dot geometry.
+#
+# The block is active by default (inert with an empty ``versions`` list).
+# Only configure the ``versions`` map below when required.
+stimulus_versions:
+  # Folder suffix of the default version. null = suffix-less folder
+  # ``stimuli_<dcn>/`` (or an explicit string like "v2").
+  default_version: null
+
+  # Version suffix -> list of participant IDs that used that version.
+  # Only list participants who used a NON-default version.
+  # IMPORTANT: A participant must NOT appear in more than one version bucket.
+  versions:
+    # v2:  # folder ``stimuli_<dcn>_v2/``
+    #   - "008"
+    #   - "010"
+
+# --- PARTICIPANT GROUPS ---
+# Optional. By default each participant gets one ID (=PID) and one row per PID is written to participants.csv.
+# Use groups when one participant used more than one PID, or when the data for one a PID was, e.g.,
+# accidentally collected across multiple sessions, but only one session ID is valid and should be read for this PID.
+# A group includes exactly what it lists:
+# - pids only: all sessions of those PIDs.
+# - pids + sessions: only the listed session IDs.
+# Labels must be unique 3-digit IDs and a PID may appear in only one group.
+# participant_groups:
+#   - label: "006"
+#     pids: ["006", "007"]
+#   - label: "010"
+#     pids: ["010"]
+#     sessions: ["010_EN_UK_1_ET1"]
+
+# --- PARTICIPANT QUESTIONNAIRE ---
+# The questionnaire question workbook and the language-code workbook are expected
+# in the data collection folder, for example
+# ``participant_questionnaire_<lang>_<country>_<lab>/``, or under
+# ``documentation/questionnaire/``. They are copied to the output documentation
+# folder and used to normalise the participant questionnaire answers.
+#
+# Default (false): a missing workbook is a preflight error.
+# Set to true to continue with raw questionnaire values and a warning. With
+# fallback enabled, language fields stay in the data collection language instead
+# of being mapped to ISO 639-1.
+allow_pq_fallback: false
+
+# --- PSYCHOMETRIC TEST FOLDERS ---
+# Mapping from participant-config flags to raw psychometric test folder names.
+# The keys are the flags in the participant YAML files. The values are the
+# subfolders inside psychometric_test_<lang>_<country>_<lab>/.
+# Known flags map to codebook test IDs:
+#   plab -> plab
+#   ran -> ran
+#   stroop_flanker -> stroop, flanker
+#   wmc -> lwmc
+#   wiki_vocab -> wiki_vocab
+# Add another flag and folder to restructure a new test, for example bcst: BCST.
+# Scoring is only implemented for the known tests.
+psychometric_test_mapping:
+  plab: PLAB
+  ran: RAN
+  stroop_flanker: Stroop_Flanker
+  wmc: WMC
+  wiki_vocab: WikiVocab
+
+# --- LANGUAGE TREE ---
 # Optional EyeStore language tree node for this data collection. The node is
 # metadata only. It does not replace the ISO language code in the data
 # collection name, the country code or the language fragment of session IDs.
@@ -102,43 +218,7 @@ language_tree:
   #     instructions_node_id: null
   #     items_node_id: null
 
-# ----------------------- Stimulus Content Versions -----------------------
-# Only needed if your lab used MULTIPLE stimulus folders, e.g. after
-# correcting spelling/grammar errors in the stimuli mid-collection.
-# The pipeline then uses a per-version stimulus folder instead of a single
-# suffix-less folder (``stimuli_<dcn>/``). Each version folder has its own lab
-# configuration, so versions may differ in Script_direction and dot geometry.
-#
-# The block is active by default (inert with an empty ``versions`` list).
-# Only configure the ``versions`` map below when required.
-stimulus_versions:
-  # Folder suffix of the default version. null = suffix-less folder
-  # ``stimuli_<dcn>/`` (or an explicit string like "v2").
-  default_version: null
-
-  # Version suffix -> list of participant IDs that used that version.
-  # Only list participants who used a NON-default version.
-  # IMPORTANT: A participant must NOT appear in more than one version bucket.
-  versions:
-    # v2:  # folder ``stimuli_<dcn>_v2/``
-    #   - "008"
-    #   - "010"
-
-# ----------------------- Participant Groups -----------------------
-# Optional. By default one row per PID is written to participants.csv.
-# Use groups when one participant used more than one PID, or when a PID must be
-# split across sessions. A group includes exactly what it lists:
-# - pids only: all sessions of those PIDs.
-# - pids + sessions: only the listed session IDs.
-# Labels must be unique 3-digit IDs and a PID may appear in only one group.
-# participant_groups:
-#   - label: "006"
-#     pids: ["006", "007"]
-#   - label: "010"
-#     pids: ["010"]
-#     sessions: ["010_EN_UK_1_ET1"]
-
-# ----------------------- Codebook Availability -----------------------
+# --- CODEBOOK AVAILABILITY ---
 # Optional per collection overrides for the codebook availability overlay.
 # The block maps a codebook variable_id to an availability state. A state is
 # "true", "false" or "not_applicable".
@@ -157,73 +237,15 @@ availability:
     #   available: false
     #   reason: annotation_pending
 
-# ----------------------- Participant Questionnaire -----------------------
-# The questionnaire question workbook and the language-code workbook are expected
-# in the data collection folder, for example
-# ``participant_questionnaire_<lang>_<country>_<lab>/``, or under
-# ``documentation/questionnaire/``. They are copied to the output documentation
-# folder and used to normalise the participant questionnaire answers.
-#
-# Default (false): a missing workbook is a preflight error.
-# Set to true to continue with raw questionnaire values and a warning. With
-# fallback enabled, language fields stay in the data collection language instead
-# of being mapped to ISO 639-1.
-allow_pq_fallback: false
-
-# ----------------------- Internal Usage -----------------------
-
-# --- LOGGING ---
-log_level: "INFO"
-console_log_level: "INFO"
-file_log_level: "DEBUG"
-append_logs: false
-ignored_log_regexes:
-  - "Could not determine dtype for column \\d+, falling back to string"
-
-# --- SESSION DISCOVERY (do not change) ---
-ignored_session_folders:
-  - "test_sessions"
-  - "core_sessions"
-  - "pilot_sessions"
-
-# --- QUALITY CHECK THRESHOLDS (do not change) ---
-acceptable_num_calibrations: [3, 30]
-acceptable_num_validation: [13, 30]
-acceptable_avg_validation_scores: [0.0, 0.8]
-acceptable_max_validation_scores: [0.0, 1.5]
-acceptable_validation_errors: ["GOOD"]
-acceptable_data_loss_ratios: [0.0, 0.1]
-acceptable_recording_durations: [600, 7200]
-acceptable_num_practice_trials: 2
-acceptable_num_trials: 10
-# Minimum number of completed trials (stimulus_order_ids) before a session is flagged as incomplete.
-# MultiplEYE full session = 12, MeRID split = 6, crash = <6.
-acceptable_num_completed_trials: 6
-# Single validation classification thresholds (used for GOOD/MODERATE/BAD).
-single_validation_good_max: 0.305
-single_validation_moderate_max: 0.45
-
-# --- PSYCHOMETRIC TEST THRESHOLDS ---
-# Minimum reaction time for WikiVocab in seconds.
-psym_wikivocab_min_rt: 0.2
-
-# Maximum reaction time for WikiVocab in seconds. `.inf` (infinite) means no upper limit.
-psym_wikivocab_max_rt: .inf
-
-# Minimum reaction time for Stroop in seconds.
-psym_stroop_min_rt: 0.2
-
-# Maximum reaction time for Stroop in seconds.
-psym_stroop_max_rt: .inf
-
-# Minimum reaction time for Flanker in seconds.
-psym_flanker_min_rt: 0.0
-
-# Maximum reaction time for Flanker in seconds.
-psym_flanker_max_rt: .inf
-
-# --- EYE TRACKER LABELS (do not change) ---
-tracked_eye: ["L", "R", "RIGHT", "LEFT"]
+# =============================================================================
+# 3. METHODOLOGICAL SETTINGS
+# =============================================================================
+# These settings decide how fixations and saccades are detected and corrected.
+# The defaults are the values used for MultiplEYE. You may change them for your
+# data, but think carefully about it first: they directly affect your results.
+# Do not change them without a clear reason, and report any change, e.g. in the
+# methods section of your paper. All values used are recorded in the
+# processing_config section of the dataset overview file.
 
 # --- EVENT DETECTION ---
 # Eye selection for event detection. Valid values are "auto", "left", "right" or null.
@@ -259,13 +281,9 @@ velocity_polynomial_degree: 2
 # Padding used by the Savitzky-Golay velocity filter.
 velocity_padding: "nearest"
 
-# --- DATA LOSS ---
-# Sample column used to detect missing data.
-data_loss_missingness_column: "pixel"
-
 # --- FIXATION CORRECTION ---
 # Whether to correct fixation locations for line or column drift.
-# Correction is on by default and is the normal path for new data collections: fixations are
+# Correction is on by default and is included in the normal sequence of preprocessing steps for new data collections: fixations are
 # moved back onto the original, non-enlarged AOIs, so AOI enlargement is not needed. All
 # downstream outputs (scanpaths, reading measures, sanity plots) use the corrected fixations.
 # The raw detected fixations are kept in "fixations_uncorrected/", a subfolder of the processed
@@ -283,48 +301,72 @@ fixation_correction_algorithm: "wisdom_of_the_crowd"
 # of them, so use with care.
 fixation_correction_kwargs: {}
 
-# --- PIPELINE STAGES ---
-# Whether to run the preflight input file check before processing.
-RUN_PREFLIGHT_CHECK: true
-# Whether to perform fixation detection.
-RUN_FIXATION_DETECTION: true
-# Whether to perform saccade detection.
-RUN_SACCADE_DETECTION: true
-# Whether to perform reading measures calculation.
-RUN_READING_MEASURES: true
-# Whether to collect comprehension question answers.
-RUN_COMPREHENSION_ANSWERS: true
-# Whether to create sanity check reports.
-RUN_SANITY_CHECKS: true
-# Whether to process psychometric tests.
-RUN_PSYCHOMETRIC_TESTS: true
+# =============================================================================
+# 4. SETTINGS THAT SHOULD NOT BE CHANGED
+# =============================================================================
+# The values below are fixed on purpose. Changing them can break the processing,
+# make the output inconsistent with the documentation, or make your data
+# incomparable with other data collections.
 
-# Mapping from participant-config flags to raw psychometric test folder names.
-# The keys are the flags in the participant YAML files. The values are the
-# subfolders inside psychometric_test_<lang>_<country>_<lab>/.
-# Known flags map to codebook test IDs:
-#   plab -> plab
-#   ran -> ran
-#   stroop_flanker -> stroop, flanker
-#   wmc -> lwmc
-#   wiki_vocab -> wiki_vocab
-# Add another flag and folder to restructure a new test, for example bcst: BCST.
-# Scoring is only implemented for the known tests.
-psychometric_test_mapping:
-  plab: PLAB
-  ran: RAN
-  stroop_flanker: Stroop_Flanker
-  wmc: WMC
-  wiki_vocab: WikiVocab
+# --- QUALITY CHECK THRESHOLDS (MultiplEYE quality standards) ---
+# Used for the quality and sanity check reports only. They do not remove any data.
+acceptable_num_calibrations: [3, 30]
+acceptable_num_validation: [13, 30]
+acceptable_avg_validation_scores: [0.0, 0.8]
+acceptable_max_validation_scores: [0.0, 1.5]
+acceptable_validation_errors: ["GOOD"]
+acceptable_data_loss_ratios: [0.0, 0.1]
+acceptable_recording_durations: [600, 7200]
+acceptable_num_practice_trials: 2
+acceptable_num_trials: 10
+# Minimum number of completed trials (stimulus_order_ids) before a session is flagged as incomplete.
+# MultiplEYE full session = 12, MeRID split = 6, crash = <6.
+acceptable_num_completed_trials: 6
+# Single validation classification thresholds (used for GOOD/MODERATE/BAD).
+single_validation_good_max: 0.305
+single_validation_moderate_max: 0.45
 
-# --- INTERNAL (do not change) ---
-# Whether to force reconversion of EDF files to ASC even if output exists.
-force_reconvert_asc: false
-# Number of parallel edf2asc processes used to convert EDF to ASC.
-# edf2asc is single-threaded per file, so conversion is parallelised by running
-# several processes at once. Raise/lower this for your machine (the code default
-# when unset is min(4, CPU count)).
-edf2asc_workers: 4
+# --- PSYCHOMETRIC TEST THRESHOLDS (MultiplEYE) ---
+# Minimum reaction time for WikiVocab in seconds.
+psym_wikivocab_min_rt: 0.2
+
+# Maximum reaction time for WikiVocab in seconds. `.inf` (infinite) means no upper limit.
+psym_wikivocab_max_rt: .inf
+
+# Minimum reaction time for Stroop in seconds.
+psym_stroop_min_rt: 0.2
+
+# Maximum reaction time for Stroop in seconds.
+psym_stroop_max_rt: .inf
+
+# Minimum reaction time for Flanker in seconds.
+psym_flanker_min_rt: 0.0
+
+# Maximum reaction time for Flanker in seconds.
+psym_flanker_max_rt: .inf
+
+# --- DATA LOSS ---
+# Sample column used to detect missing data.
+data_loss_missingness_column: "pixel"
+
+# --- EYE TRACKER LABELS ---
+tracked_eye: ["L", "R", "RIGHT", "LEFT"]
+
+# --- SESSION DISCOVERY ---
+ignored_session_folders:
+  - "test_sessions"
+  - "core_sessions"
+  - "pilot_sessions"
+
+# --- LOGGING ---
+log_level: "INFO"
+console_log_level: "INFO"
+file_log_level: "DEBUG"
+append_logs: false
+ignored_log_regexes:
+  - "Could not determine dtype for column \\d+, falling back to string"
+
+# --- OUTPUT FOLDER NAMES ---
 raw_data_folder: "raw_data/"
 fixations_folder: "fixations/"
 # Subfolder of each processed data collection for the raw detected fixations. Written only
@@ -338,6 +380,8 @@ sanity_checks_folder: "sanity_checks/"
 metadata_folder: "metadata/"
 answers_folder: "comp_answers/"
 psychometric_tests_folder: "psychometric_tests/"
+
+# --- COLUMN NAMES ---
 trial_cols: ["trial", "stimulus", "page"]
 trial_col: "trial"
 page_col: "page"
