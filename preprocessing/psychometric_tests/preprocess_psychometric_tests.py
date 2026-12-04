@@ -296,6 +296,29 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
                     f"[{session.name}] PLAB test skipped: {err!s}"
                 )
 
+        # BCST
+        bcst_dir = session / settings.PSYM_BCST_DIR
+        if bcst_dir.exists():
+            try:
+                res_bcst = preprocess_bcst(bcst_dir)
+                detailed_row.update(res_bcst)
+                overview_row["BCST_rt_mean_sec"] = res_bcst["BCST_rt_mean_sec"]
+                overview_row["BCST_accuracy"] = res_bcst["BCST_accuracy"]
+                overview_row["BCST_num_items"] = res_bcst["BCST_num_items"]
+                overview_row["BCST_error_percent"] = res_bcst["BCST_error_percent"]
+                overview_row["BCST_num_categories"] = res_bcst["BCST_num_categories"]
+                overview_row["BCST_perseveration_percent"] = res_bcst[
+                    "BCST_perseveration_percent"
+                ]
+                overview_row["BCST_perseveration_error_percent"] = res_bcst[
+                    "BCST_perseveration_error_percent"
+                ]
+                overview_row["BCST_Done"] = 1
+            except ValueError as err:
+                get_logger(__name__).debug(
+                    f"[{session.name}] BCST test skipped: {err!s}"
+                )
+
         # Collect the wide per-session row containing all summary and detailed metrics.
         detailed_rows.append(detailed_row)
         overview_rows.append(overview_row)
@@ -316,6 +339,7 @@ def preprocess_all_sessions(test_session_folder: Path | None = None) -> Path:
         "Flanker_Done",
         "WikiVocab_Done",
         "PLAB_Done",
+        "BCST_Done",
     ]
     # Merge the _Done flags (present on overview rows) into the detailed rows.
     overview_df = pd.DataFrame(overview_rows)
@@ -468,7 +492,7 @@ def _is_valid_folder(folder: Path) -> bool:
     return folder.is_dir() and folder.stem[:3].isdigit() and folder.stem[3] == "_"
 
 
-_TEST_ORDER = ["LWMC", "RAN", "Stroop", "Flanker", "WikiVocab", "PLAB"]
+_TEST_ORDER = ["LWMC", "RAN", "Stroop", "Flanker", "WikiVocab", "PLAB", "BCST"]
 
 
 def _ordered_psychometric_columns(
@@ -557,6 +581,7 @@ def _warn_missing_tests_in_merged_overview(
             "LWMC_SSTM_Done",
         ],
         "WikiVocab": ["WikiVocab_Done"],
+        "WCST": ["BCST_Done"],
     }
 
     # Aggregate expected flags across all session-level config files per base SID.
@@ -1540,6 +1565,133 @@ def preprocess_plab(plab_dir: Path) -> dict:
         "PLAB_set2_accuracy": acc_set2,
         "PLAB_set1_rt_mean_sec": rt_set1,
         "PLAB_set2_rt_mean_sec": rt_set2,
+    }
+
+
+def preprocess_bcst(bcst_dir: Path) -> dict:
+    """Preprocess BCST (Berg Card Sorting Test) CSV data. The Berg Card Sorting Test is very similar to the widely known Wisconsin Card Sorting Test.
+
+    Computes mean reaction time and error percentage, number of completed categories, percentage of perseveration trials and percentage of perseveration errors.
+
+    **BCST test**: The BCST is a test of executive function, specifically cognitive flexibility, developed by Berg (1948).
+    Participants need to sort cards according to a hidden rule that switches after a participant has answered correctly 5-times consecutively.
+    Participants receive feedback on every trial as to whether their answer was correct or incorrect.
+
+    **Reference**:
+    Esta A. Berg (1948) A Simple Objective Technique for Measuring
+    Flexibility in Thinking, The Journal of General Psychology, 39:1, 15-22, DOI:
+    10.1080/00221309.1948.9918159
+
+    Short version testing and measurements
+    Fox CJ, Mueller ST, Gray HM, Raber J, Piper BJ (2013) Evaluation of a Short-Form of the Berg Card Sorting Test. PLoS ONE 8(5): e63885. doi:10.1371/
+    journal.pone.0063885
+
+    **Calculation**:
+    Completed Categories : A category counts as completed after 5 consecutive successful trials.
+    Perseveration Percentage : An answer is counted as perseverative if the answer would have been a correct answer for the previous active rule.
+                                The amount of perseverative trials is then divided by the total number of trials (64 trials for the short form).
+    Perseveration Error Percentage : An answer is counted as a perseverative error if it is perseverative and incorrect.
+                                        The amount of trials containing perseverative errors is then divided by the total number of trials (64 trials for the short form).
+
+
+
+    Parameters
+    ----------
+    bcst_dir : Path
+        Path to the folder containing the BCST csv file. Require columns:
+            - rt: reaction time in seconds
+            - success: Boolean for correct/incorrect answers
+            - matched on categories: List of strings with categories that the selected answer matches on
+            - active rule: string representing the currently active matching rule
+            - win streak: Number of consecutively correct answers. After 5 correct answers, the active rule switches
+
+    Returns
+    -------
+    dict
+        A dictionary with the following measures. Only trials with no NaN values in any of the needed columns are considered:
+            - 'BCST_rt_mean_sec': Mean reaction time in seconds
+            - 'BCST_accuracy': Ratio of correctly answered trials
+            - 'BCST_num_items': Number of trials with no NaN values across all required columns
+            - 'BCST_error_percent': Ratio of incorrectly answered trials
+            - 'BCST_num_categories': Number of categories with a win streak of 5
+            - 'BCST_perseveration_percent': Ratio of answers that would be correct for the previous category
+            - 'BCST_perseveration_error_percent': Ratio of incorrect answers that would have been correct for the previous category
+
+    Raises
+    ------
+    ValueError
+        If required results file is missing or malformed.
+    """
+    try:
+        df = _find_one_filetype_with_columns(
+            bcst_dir,
+            ["rt", "success", "matched on categories", "active rule", "win streak"],
+            allow_nan=True,
+        )
+    except ValueError as err:
+        # Determine display path for the outer error message
+        try:
+            psym_dir = settings.PSYCHOMETRIC_TESTS_DIR
+            if (
+                bcst_dir.is_absolute()
+                and psym_dir.is_absolute()
+                and bcst_dir.is_relative_to(psym_dir)
+            ):
+                display_path = str(bcst_dir.relative_to(psym_dir))
+            else:
+                display_path = bcst_dir.name
+        except (ValueError, AttributeError):
+            display_path = bcst_dir.name
+
+        import re
+
+        see_also = ""
+        files_checked = re.findall(r"'([^']+)'", str(err))
+        if files_checked:
+            csv_files = [f for f in files_checked if f.endswith(".csv")]
+            if csv_files:
+                see_also = f" See '{display_path}/" + "', '".join(csv_files) + "'."
+
+        raise ValueError(
+            f"BCST results missing or incomplete in '{display_path}'. "
+            f"Please check if the experiment was interrupted or if the data was recorded correctly.{see_also} "
+            f"\nDetail: {err}"
+        ) from err
+
+    
+    df = df.dropna(axis=0, how="any", subset=["rt", "success", "matched on categories", "active rule", "win streak"])
+    rt_mean, accuracy, num_items = _reaction_time_accuracy(
+        df,
+        reaction_time_col="rt",
+        correctness_col="success",
+        min_rt=0.0,
+        max_rt=float("inf"),
+    )
+
+
+    error_percent = 1 - accuracy
+    complete_categories = (df["win streak"] == 5).sum()
+
+    df["category index"] = df["active rule"].ne(df["active rule"].shift()).cumsum()
+    rule_map = df.drop_duplicates("category index").set_index("category index")[
+        "active rule"
+    ]
+    previous_rule = (df["category index"] - 1).map(rule_map)
+    df["perseveration"] = [pd.notna(rule) and rule in matches for rule, matches in zip(previous_rule, df["matched on categories"])]
+
+    perseveration_percent = df["perseveration"].sum() / num_items
+    perseveration_error_percent = (
+        df["perseveration"] & df["success"].eq(0)
+    ).sum() / num_items
+
+    return {
+        "BCST_rt_mean_sec": rt_mean,
+        "BCST_accuracy": accuracy,
+        "BCST_num_items": num_items,
+        "BCST_error_percent": error_percent,
+        "BCST_num_categories": complete_categories,
+        "BCST_perseveration_percent": perseveration_percent,
+        "BCST_perseveration_error_percent": perseveration_error_percent,
     }
 
 
