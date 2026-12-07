@@ -30,6 +30,7 @@ def psychometric_structure(tmp_path):
         ("stroop_flanker", "Stroop_Flanker"),
         ("wmc", "WMC"),
         ("wiki_vocab", "WikiVocab"),
+        ("wcst", "WCST"),
     ],
 )
 def test_restructure_individual_tests(psychometric_structure, yaml_flag, folder_name):

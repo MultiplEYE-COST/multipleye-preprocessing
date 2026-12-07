@@ -101,6 +101,9 @@ language_tree:
   #   wiki_vocab:
   #     instructions_node_id: null
   #     items_node_id: null
+  #   bcst:
+  #     instructions_node_id: null
+  #     items_node_id: null
 
 # ----------------------- Stimulus Content Versions -----------------------
 # Only needed if your lab used MULTIPLE stimulus folders, e.g. after
@@ -221,6 +224,15 @@ psym_flanker_min_rt: 0.0
 
 # Maximum reaction time for Flanker in seconds.
 psym_flanker_max_rt: .inf
+
+# Minimum reaction time for BCST in seconds.
+psym_bcst_min_rt: 0.0
+
+# Maximum reaction time for BCST in seconds.
+psym_bcst_max_rt: .inf
+
+# Required win streak for a BCST category.
+psym_bcst_required_win_streak: 5
 
 # --- EYE TRACKER LABELS (do not change) ---
 tracked_eye: ["L", "R", "RIGHT", "LEFT"]

@@ -1664,13 +1664,13 @@ def preprocess_bcst(bcst_dir: Path) -> dict:
         df,
         reaction_time_col="rt",
         correctness_col="success",
-        min_rt=0.0,
-        max_rt=float("inf"),
+        min_rt=settings.PSYM_BCST_MIN_RT,
+        max_rt=settings.PSYM_BCST_MAX_RT,
     )
 
 
     error_percent = 1 - accuracy
-    complete_categories = (df["win streak"] == 5).sum()
+    complete_categories = (df["win streak"] == settings.PSYM_BCST_REQUIRED_WIN_STREAK).sum()
 
     df["category index"] = df["active rule"].ne(df["active rule"].shift()).cumsum()
     rule_map = df.drop_duplicates("category index").set_index("category index")[

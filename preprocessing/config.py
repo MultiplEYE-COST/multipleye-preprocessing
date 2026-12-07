@@ -780,6 +780,15 @@ class Settings:
         #: Maximum reaction time for Flanker in seconds.
         self.PSYM_FLANKER_MAX_RT = float("inf")
 
+        # Minimum reaction time for BCST in seconds.
+        self.PSYM_BCST_MIN_RT = 0.0
+
+        # Maximum reaction time for BCST in seconds.
+        self.PSYM_BCST_MAX_RT = float("inf") 
+
+        # Required win streak for a BCST category.
+        self.PSYM_BCST_REQUIRED_WIN_STREAK = 5
+
         # --- REGULAR EXPRESSIONS ---
 
         #: Regex to parse generic messages from eye tracker logs.
