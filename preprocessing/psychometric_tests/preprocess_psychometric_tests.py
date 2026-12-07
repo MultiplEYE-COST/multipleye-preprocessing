@@ -565,23 +565,24 @@ def _warn_missing_tests_in_merged_overview(
 
     done_cols = [c for c in merged_df.columns if c.endswith("_Done")]
 
-    # Folder name -> _Done columns produced when the test is processed.
-    # A test counts as fully done only when all its flags are set. for LWMC this
+    # Config flag -> _Done columns produced when the test is processed.
+    # A test counts as fully done only when all its flags are set. For LWMC this
     # includes the per-subtask flags so that a partial run (some subtasks missing) is
     # still reported as missing expected data.
-    folder_to_done = {
-        "PLAB": ["PLAB_Done"],
-        "RAN": ["RAN_Done"],
-        "Stroop_Flanker": ["Stroop_Done", "Flanker_Done"],
-        "WMC": [
+    flag_to_done = {
+        "plab": ["PLAB_Done"],
+        "ran": ["RAN_Done"],
+        "stroop_flanker": ["Stroop_Done", "Flanker_Done"],
+        "wmc": [
             "LWMC_Done",
             "LWMC_MU_Done",
             "LWMC_OS_Done",
             "LWMC_SentS_Done",
             "LWMC_SSTM_Done",
         ],
-        "WikiVocab": ["WikiVocab_Done"],
-        "WCST": ["BCST_Done"],
+        "wiki_vocab": ["WikiVocab_Done"],
+        "bcst": ["BCST_Done"],
+        "wcst": ["BCST_Done"],
     }
 
     # Aggregate expected flags across all session-level config files per base SID.
@@ -611,9 +612,7 @@ def _warn_missing_tests_in_merged_overview(
             continue
         expected = expected_by_base[base_id]
         for yaml_flag, folder_name in settings.PSYCHOMETRIC_TEST_MAPPING.items():
-            done_names = [
-                c for c in folder_to_done.get(folder_name, []) if c in done_cols
-            ]
+            done_names = [c for c in flag_to_done.get(yaml_flag, []) if c in done_cols]
             if not done_names:
                 continue
             any_done = any(int(row[c]) > 0 for c in done_names)

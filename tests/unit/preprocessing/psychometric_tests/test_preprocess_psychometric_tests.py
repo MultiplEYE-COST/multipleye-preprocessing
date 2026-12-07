@@ -1214,12 +1214,14 @@ def test_preprocess_bcst_error(tmp_path: Path, make_text_file, rows):
         ),
     ],
 )
-def test_test_missing_from_one_session(tmp_path: Path, make_text_file, rows):
+def test_test_missing_from_one_session(
+    tmp_path: Path, make_text_file, monkeypatch, rows
+):
     sids = ["001_ZH_CH_1_PT1", "002_ZH_CH_1_PT1"]
     data_folder = tmp_path / "psychometric-tests-sessions"
     data_folder.mkdir()
     out_folder = tmp_path / "out"
-    settings.OUTPUT_DIR = out_folder
+    monkeypatch.setattr(settings, "OUTPUT_DIR", out_folder)
     ran_header = "Trial,Reading_Time\n"
     ran_body = "1,2.5\n2,3.5\n"
     for sid in sids:
@@ -1228,7 +1230,7 @@ def test_test_missing_from_one_session(tmp_path: Path, make_text_file, rows):
         make_text_file(ran_folder / "ran.csv", header=ran_header, body=ran_body)
 
     bcst_sid = sids[0]
-    bcst_folder = data_folder / bcst_sid / "WCST"
+    bcst_folder = data_folder / bcst_sid / "BCST"
     bcst_folder.mkdir()
     bcst_header = (
         "rt",
@@ -1241,22 +1243,21 @@ def test_test_missing_from_one_session(tmp_path: Path, make_text_file, rows):
     csv_string = bcst_df.to_csv(path_or_buf=None, index=False)
     make_text_file(bcst_folder / "bcst.csv", body=csv_string)
 
-    preprocess_all_sessions(test_session_folder=data_folder)
-    for file in out_folder.glob("*.csv"):
-        df = pd.read_csv(file)
-        assert "RAN_Done" in df.columns()
-        assert "BCST_Done" in df.columns()
-        bcst_col = df["BCST_Done"]
-        assert bcst_col[df["session_id"] == bcst_sid] == 1
-        assert bcst_col[df["session_id"] != bcst_sid] == 0
+    out_path = preprocess_all_sessions(test_session_folder=data_folder)
+    df = pd.read_csv(out_path)
+    assert "RAN_Done" in df.columns
+    assert "BCST_Done" in df.columns
+    bcst_col = df["BCST_Done"]
+    assert (bcst_col[df["session_id"] == bcst_sid] == 1).all()
+    assert (bcst_col[df["session_id"] != bcst_sid] == 0).all()
 
 
-def test_one_test_not_in_dataset(tmp_path: Path, make_text_file):
+def test_one_test_not_in_dataset(tmp_path: Path, make_text_file, monkeypatch):
     sids = ["001_ZH_CH_1_PT1", "002_ZH_CH_1_PT1"]
     data_folder = tmp_path / "psychometric-tests-sessions"
     data_folder.mkdir()
     out_folder = tmp_path / "out"
-    settings.OUTPUT_DIR = out_folder
+    monkeypatch.setattr(settings, "OUTPUT_DIR", out_folder)
     header = "Trial,Reading_Time\n"
     body = "1,2.5\n2,3.5\n"
     for sid in sids:
@@ -1264,9 +1265,9 @@ def test_one_test_not_in_dataset(tmp_path: Path, make_text_file):
         ran_folder.mkdir(parents=True)
         make_text_file(ran_folder / "ran.csv", header=header, body=body)
 
-    preprocess_all_sessions(test_session_folder=data_folder)
-    for file in out_folder.glob("*.csv"):
-        df = pd.read_csv(file)
-        assert "RAN_Done" in df.columns()
-        assert "BCST_Done" not in df.columns()
-        assert "PLAB_Done" not in df.columns()
+    out_path = preprocess_all_sessions(test_session_folder=data_folder)
+    df = pd.read_csv(out_path)
+    assert "RAN_Done" in df.columns
+    assert "BCST_Done" not in df.columns
+    assert "PLAB_Done" in df.columns
+    assert df["PLAB_Done"].eq(0).all()

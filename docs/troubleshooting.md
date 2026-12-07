@@ -1537,10 +1537,11 @@ messages report
 
 **What to do:**
 
-- **Use canonical test IDs:** `plab`, `ran`, `stroop`, `flanker`, `lwmc` and `wiki_vocab`. The key
-  `wmc` is accepted as an alias for `lwmc`.
+- **Use canonical test IDs:** `plab`, `ran`, `stroop`, `flanker`, `lwmc`, `wiki_vocab` and `bcst`.
+  The key `wmc` is accepted as an alias for `lwmc`.
 - **Use only supported keys:** `instructions_node_id` for every test. `items_node_id` is only
-  supported for `plab`, `stroop`, `lwmc` and `wiki_vocab`; RAN and Flanker have no item node.
+  supported for `plab`, `stroop`, `lwmc` and `wiki_vocab`; RAN, Flanker and BCST have no item
+  node.
 - **Set `language_tree.node_id`:** It is the fallback for tests without an explicit override.
 - **Remove empty overrides instead of inventing new keys.**
 
@@ -1621,8 +1622,8 @@ it.
   collected.
 - **Remove the unused override:** Delete the test from `language_tree.psychometric_tests`, or add
   the test to the lab configuration if it was actually collected.
-- **Check the test ID:** Use the canonical names `plab`, `ran`, `stroop`, `flanker`, `lwmc` or
-  `wiki_vocab`.
+- **Check the test ID:** Use the canonical names `plab`, `ran`, `stroop`, `flanker`, `lwmc`,
+  `wiki_vocab` or `bcst`.
 
 :::
 

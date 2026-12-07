@@ -799,6 +799,7 @@ def test_psychometric_test_mapping_loads_from_yaml(settings_obj, tmp_path):
     assert settings_obj.PSYCHOMETRIC_TEST_CANONICAL_IDS["plab"] == ("plab",)
     assert settings_obj.PSYCHOMETRIC_TEST_CANONICAL_IDS["bcst"] == ("bcst",)
     assert settings_obj.PSYM_PLAB_DIR == Path("PLAB_2026")
+    assert settings_obj.PSYM_BCST_DIR == Path("BCST")
 
 
 def test_psychometric_test_mapping_syncs_known_dirs(settings_obj):
@@ -810,6 +811,7 @@ def test_psychometric_test_mapping_syncs_known_dirs(settings_obj):
         "stroop_flanker": "SF_X",
         "wmc": "WMC_X",
         "wiki_vocab": "WV_X",
+        "bcst": "WCST",
     }
     settings_obj.validate_psychometric_test_mapping()
 
@@ -818,6 +820,7 @@ def test_psychometric_test_mapping_syncs_known_dirs(settings_obj):
     assert settings_obj.PSYM_STROOP_FLANKER_DIR == Path("SF_X")
     assert settings_obj.PSYM_LWMC_DIR == Path("WMC_X")
     assert settings_obj.PSYM_WIKIVOCAB_DIR == Path("WV_X")
+    assert settings_obj.PSYM_BCST_DIR == Path("WCST")
 
 
 def test_psychometric_test_mapping_rejects_invalid_values(settings_obj):

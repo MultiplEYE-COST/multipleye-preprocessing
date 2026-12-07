@@ -69,10 +69,11 @@ def test_psychometric_test_ids_for_known_flags() -> None:
     assert psychometric_test_ids_for_flag("stroop_flanker") == ("stroop", "flanker")
     assert psychometric_test_ids_for_flag("wmc") == ("lwmc",)
     assert psychometric_test_ids_for_flag("wiki_vocab") == ("wiki_vocab",)
+    assert psychometric_test_ids_for_flag("bcst") == ("bcst",)
 
 
 def test_psychometric_test_ids_for_unknown_flag() -> None:
-    assert psychometric_test_ids_for_flag(" BCST ") == ("bcst",)
+    assert psychometric_test_ids_for_flag(" MoCA ") == ("moca",)
 
 
 def test_no_language_node_configured() -> None:
@@ -226,7 +227,7 @@ def test_settings_rejects_unknown_psychometric_test(tmp_path, glottolog_table) -
         )
 
 
-@pytest.mark.parametrize("test_id", ["ran", "flanker"])
+@pytest.mark.parametrize("test_id", ["ran", "flanker", "bcst"])
 def test_settings_rejects_items_for_tests_without_item_language(
     tmp_path, glottolog_table, test_id
 ) -> None:

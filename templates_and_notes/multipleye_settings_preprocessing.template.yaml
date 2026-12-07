@@ -103,7 +103,6 @@ language_tree:
   #     items_node_id: null
   #   bcst:
   #     instructions_node_id: null
-  #     items_node_id: null
 
 # ----------------------- Stimulus Content Versions -----------------------
 # Only needed if your lab used MULTIPLE stimulus folders, e.g. after
@@ -320,8 +319,10 @@ RUN_PSYCHOMETRIC_TESTS: true
 #   stroop_flanker -> stroop, flanker
 #   wmc -> lwmc
 #   wiki_vocab -> wiki_vocab
-# Add another flag and folder to restructure a new test, for example bcst: BCST.
-# Scoring is only implemented for the known tests.
+#   bcst -> bcst
+# Add a flag and folder for an optional test, for example bcst: BCST.
+# Labs that deliver a WCST folder can use bcst: WCST instead.
+# Scoring is implemented for the known tests.
 psychometric_test_mapping:
   plab: PLAB
   ran: RAN

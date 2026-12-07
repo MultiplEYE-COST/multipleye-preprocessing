@@ -395,12 +395,12 @@ psychometric_test_mapping:
 ```
 
 The flags map to the codebook test IDs as follows: `plab` to `plab`, `ran` to `ran`,
-`stroop_flanker` to `stroop` and `flanker`, `wmc` to `lwmc`, and `wiki_vocab` to `wiki_vocab`.
-The dataset overview records the resolved mapping in
+`stroop_flanker` to `stroop` and `flanker`, `wmc` to `lwmc`, `wiki_vocab` to `wiki_vocab`, and
+`bcst` to `bcst`. The dataset overview records the resolved mapping in
 `processing_config.psychometric_test_mapping` and the canonical IDs in
 `processing_config.psychometric_test_ids`.
 
-To restructure another test, add its flag and folder. For example:
+To restructure BCST, add its flag and folder. For example:
 
 ```yaml
 psychometric_test_mapping:
@@ -412,9 +412,9 @@ psychometric_test_mapping:
   bcst: BCST
 ```
 
-Restructuring moves `core_data/BCST/<sid>` into `<sid>/BCST`. Scoring is only implemented for
-the known tests. A future test can be added without code changes as long as the data only needs
-restructuring.
+Labs that deliver a WCST folder can use `bcst: WCST` instead.
+Restructuring moves `core_data/BCST/<sid>` into `<sid>/BCST`. BCST scoring is implemented; other
+tests can be added without code changes as long as the data only needs restructuring.
 
 If one session did not finish all tests, this is no problem.
 For the sessions where this is the case, the tests that do not have data will be logged to the

@@ -222,10 +222,10 @@ language_node:
 `instructions_source` and `items_source` are `dataset` for the fallback and `override` for a
 configured test-specific node. The codebook structure is generic, so another pipeline can describe
 tests that are not in the current supported set. The preprocessing config itself only accepts the
-supported test IDs: `plab`, `ran`, `stroop`, `flanker`, `lwmc` and `wiki_vocab`.
+supported test IDs: `plab`, `ran`, `stroop`, `flanker`, `lwmc`, `wiki_vocab` and `bcst`.
 
-Items nodes are offered for `plab`, `stroop`, `lwmc` and `wiki_vocab`. RAN and Flanker expose
-instructions only. PLAB items are the stimulus language used for the translation task. LWMC items
+Items nodes are offered for `plab`, `stroop`, `lwmc` and `wiki_vocab`. RAN, Flanker and BCST
+expose instructions only. PLAB items are the stimulus language used for the translation task. LWMC items
 are the Sentence span task items. The selection is recorded in the PR description and should be
 confirmed by the language team.
 

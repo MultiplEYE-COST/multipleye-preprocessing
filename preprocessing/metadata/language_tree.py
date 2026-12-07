@@ -29,6 +29,7 @@ PSYCHOMETRIC_TEST_IDS = (
     "flanker",
     "lwmc",
     "wiki_vocab",
+    "bcst",
 )
 
 #: Tests whose item material has its own language node. Flanker uses arrows and
@@ -45,6 +46,7 @@ LAB_PSYCHOMETRIC_TEST_IDS = {
     "stroop_flanker": ("stroop", "flanker"),
     "wmc": ("lwmc",),
     "wiki_vocab": ("wiki_vocab",),
+    "bcst": ("bcst",),
 }
 
 

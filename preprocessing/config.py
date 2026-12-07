@@ -890,8 +890,9 @@ class Settings:
         #: Subfolder name for WikiVocab tests.
         self.PSYM_WIKIVOCAB_DIR = Path("WikiVocab/")
 
-        #: Subfolder name for BCST tests.
-        self.PSYM_BCST_DIR = Path("WCST/")
+        #: Default subfolder name for BCST tests. Labs that deliver a WCST folder
+        #: can map it with ``bcst: WCST`` in ``psychometric_test_mapping``.
+        self.PSYM_BCST_DIR = Path("BCST/")
 
         # --- GAZE PATTERNS AND EVENT PROPERTIES ---
 
