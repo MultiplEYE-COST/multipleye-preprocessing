@@ -1178,15 +1178,13 @@ def test_preprocess_bcst_basic(tmp_path: Path, make_text_file, rows, expected):
 @pytest.mark.parametrize(
     "rows",
     [
-        (
-            [
-                (100, True, ["color"], "color", 5),
-                (200, True, ["color", "number"], "number", 1),
-                (200, False, ["color", "shape"], "number", 0),
-                (200, False, ["shape"], "number", 0),
-                (300, True, ["number"], "number", 5),
-            ],
-        ),
+        [
+            (100, True, ["color"], "color", 5),
+            (200, True, ["color", "number"], "number", 1),
+            (200, False, ["color", "shape"], "number", 0),
+            (200, False, ["shape"], "number", 0),
+            (300, True, ["number"], "number", 5),
+        ],
     ],
 )
 def test_preprocess_bcst_error(tmp_path: Path, make_text_file, rows):
@@ -1203,15 +1201,13 @@ def test_preprocess_bcst_error(tmp_path: Path, make_text_file, rows):
 @pytest.mark.parametrize(
     "rows",
     [
-        (
-            [
-                (100, True, ["color"], "color", 5),
-                (200, True, ["color", "number"], "number", 1),
-                (200, False, ["color", "shape"], "number", 0),
-                (200, False, ["shape"], "number", 0),
-                (300, True, ["number"], "number", 5),
-            ],
-        ),
+        [
+            (100, True, ["color"], "color", 5),
+            (200, True, ["color", "number"], "number", 1),
+            (200, False, ["color", "shape"], "number", 0),
+            (200, False, ["shape"], "number", 0),
+            (300, True, ["number"], "number", 5),
+        ],
     ],
 )
 def test_test_missing_from_one_session(
