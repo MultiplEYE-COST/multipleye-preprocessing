@@ -13,14 +13,14 @@ from preprocessing.config import settings
 from preprocessing.psychometric_tests.preprocess_psychometric_tests import (
     _find_one_filetype_with_columns,
     _reaction_time_accuracy,
+    preprocess_all_sessions,
+    preprocess_bcst,
     preprocess_flanker,
     preprocess_lwmc,
     preprocess_plab,
     preprocess_ran,
     preprocess_stroop,
-    preprocess_bcst,
     preprocess_wikivocab,
-    preprocess_all_sessions,
 )
 
 
@@ -1164,7 +1164,6 @@ def test_preprocess_lwmc_errors(tmp_path: Path, make_text_file, prep, error_msg)
         ),
     ],
 )
-
 def test_preprocess_bcst_basic(tmp_path: Path, make_text_file, rows, expected):
     folder = tmp_path / "session" / "WCST"
     header = ("rt", "success", "matched on categories", "active rule", "win streak")
@@ -1175,6 +1174,7 @@ def test_preprocess_bcst_basic(tmp_path: Path, make_text_file, rows, expected):
     for key, exp in expected.items():
         assert out[key] == pytest.approx(exp)
 
+
 @pytest.mark.parametrize(
     "rows",
     [
@@ -1189,7 +1189,6 @@ def test_preprocess_bcst_basic(tmp_path: Path, make_text_file, rows, expected):
         ),
     ],
 )
-
 def test_preprocess_bcst_error(tmp_path: Path, make_text_file, rows):
     folder = tmp_path / "session" / "WCST"
     header = ("rt", "success", "matched on categories", "active rule", "win streak")
@@ -1200,6 +1199,7 @@ def test_preprocess_bcst_error(tmp_path: Path, make_text_file, rows):
     with pytest.raises(ValueError, match="BCST results missing or incomplete"):
         preprocess_bcst(folder)
 
+
 @pytest.mark.parametrize(
     "rows",
     [
@@ -1214,7 +1214,6 @@ def test_preprocess_bcst_error(tmp_path: Path, make_text_file, rows):
         ),
     ],
 )
-
 def test_test_missing_from_one_session(tmp_path: Path, make_text_file, rows):
     sids = ["001_ZH_CH_1_PT1", "002_ZH_CH_1_PT1"]
     data_folder = tmp_path / "psychometric-tests-sessions"
@@ -1231,11 +1230,16 @@ def test_test_missing_from_one_session(tmp_path: Path, make_text_file, rows):
     bcst_sid = sids[0]
     bcst_folder = data_folder / bcst_sid / "WCST"
     bcst_folder.mkdir()
-    bcst_header = ("rt", "success", "matched on categories", "active rule", "win streak")
+    bcst_header = (
+        "rt",
+        "success",
+        "matched on categories",
+        "active rule",
+        "win streak",
+    )
     bcst_df = pd.DataFrame(rows, columns=bcst_header)
     csv_string = bcst_df.to_csv(path_or_buf=None, index=False)
     make_text_file(bcst_folder / "bcst.csv", body=csv_string)
-
 
     preprocess_all_sessions(test_session_folder=data_folder)
     for file in out_folder.glob("*.csv"):
@@ -1247,8 +1251,6 @@ def test_test_missing_from_one_session(tmp_path: Path, make_text_file, rows):
         assert bcst_col[df["session_id"] != bcst_sid] == 0
 
 
-
-        
 def test_one_test_not_in_dataset(tmp_path: Path, make_text_file):
     sids = ["001_ZH_CH_1_PT1", "002_ZH_CH_1_PT1"]
     data_folder = tmp_path / "psychometric-tests-sessions"
@@ -1260,8 +1262,7 @@ def test_one_test_not_in_dataset(tmp_path: Path, make_text_file):
     for sid in sids:
         ran_folder = data_folder / sid / "RAN"
         ran_folder.mkdir(parents=True)
-        make_text_file(ran_folder / "ran.csv", header=header, body=body) 
-
+        make_text_file(ran_folder / "ran.csv", header=header, body=body)
 
     preprocess_all_sessions(test_session_folder=data_folder)
     for file in out_folder.glob("*.csv"):
@@ -1269,7 +1270,3 @@ def test_one_test_not_in_dataset(tmp_path: Path, make_text_file):
         assert "RAN_Done" in df.columns()
         assert "BCST_Done" not in df.columns()
         assert "PLAB_Done" not in df.columns()
-
-
-
-

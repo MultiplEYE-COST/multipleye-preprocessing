@@ -784,7 +784,7 @@ class Settings:
         self.PSYM_BCST_MIN_RT = 0.0
 
         # Maximum reaction time for BCST in seconds.
-        self.PSYM_BCST_MAX_RT = float("inf") 
+        self.PSYM_BCST_MAX_RT = float("inf")
 
         # Required win streak for a BCST category.
         self.PSYM_BCST_REQUIRED_WIN_STREAK = 5

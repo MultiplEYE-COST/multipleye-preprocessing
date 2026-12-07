@@ -1658,8 +1658,11 @@ def preprocess_bcst(bcst_dir: Path) -> dict:
             f"\nDetail: {err}"
         ) from err
 
-    
-    df = df.dropna(axis=0, how="any", subset=["rt", "success", "matched on categories", "active rule", "win streak"])
+    df = df.dropna(
+        axis=0,
+        how="any",
+        subset=["rt", "success", "matched on categories", "active rule", "win streak"],
+    )
     rt_mean, accuracy, num_items = _reaction_time_accuracy(
         df,
         reaction_time_col="rt",
@@ -1668,16 +1671,20 @@ def preprocess_bcst(bcst_dir: Path) -> dict:
         max_rt=settings.PSYM_BCST_MAX_RT,
     )
 
-
     error_percent = 1 - accuracy
-    complete_categories = (df["win streak"] == settings.PSYM_BCST_REQUIRED_WIN_STREAK).sum()
+    complete_categories = (
+        df["win streak"] == settings.PSYM_BCST_REQUIRED_WIN_STREAK
+    ).sum()
 
     df["category index"] = df["active rule"].ne(df["active rule"].shift()).cumsum()
     rule_map = df.drop_duplicates("category index").set_index("category index")[
         "active rule"
     ]
     previous_rule = (df["category index"] - 1).map(rule_map)
-    df["perseveration"] = [pd.notna(rule) and rule in matches for rule, matches in zip(previous_rule, df["matched on categories"])]
+    df["perseveration"] = [
+        pd.notna(rule) and rule in matches
+        for rule, matches in zip(previous_rule, df["matched on categories"])
+    ]
 
     perseveration_percent = df["perseveration"].sum() / num_items
     perseveration_error_percent = (
