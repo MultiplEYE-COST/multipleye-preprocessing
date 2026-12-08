@@ -1226,7 +1226,7 @@ def test_test_missing_from_one_session(
         make_text_file(ran_folder / "ran.csv", header=ran_header, body=ran_body)
 
     bcst_sid = sids[0]
-    bcst_folder = data_folder / bcst_sid / "BCST"
+    bcst_folder = data_folder / bcst_sid / "WCST"
     bcst_folder.mkdir()
     bcst_header = (
         "rt",

@@ -811,7 +811,7 @@ def test_psychometric_test_mapping_syncs_known_dirs(settings_obj):
         "stroop_flanker": "SF_X",
         "wmc": "WMC_X",
         "wiki_vocab": "WV_X",
-        "bcst": "WCST",
+        "wcst": "WCST",
     }
     settings_obj.validate_psychometric_test_mapping()
 

@@ -69,6 +69,7 @@ def test_psychometric_test_ids_for_known_flags() -> None:
     assert psychometric_test_ids_for_flag("stroop_flanker") == ("stroop", "flanker")
     assert psychometric_test_ids_for_flag("wmc") == ("lwmc",)
     assert psychometric_test_ids_for_flag("wiki_vocab") == ("wiki_vocab",)
+    assert psychometric_test_ids_for_flag("wcst") == ("bcst",)
     assert psychometric_test_ids_for_flag("bcst") == ("bcst",)
 
 

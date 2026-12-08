@@ -199,7 +199,8 @@ language_tree:
 ```
 
 Every override is optional. A missing `instructions_node_id` or `items_node_id` falls back to the
-dataset `language_tree.node_id`. The `wmc` key is accepted as an alias for `lwmc`.
+dataset `language_tree.node_id`. The `wmc` key is accepted as an alias for `lwmc`, and `wcst`
+for `bcst`.
 
 The dataset overview records one list entry per available test:
 

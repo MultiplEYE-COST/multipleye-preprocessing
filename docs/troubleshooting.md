@@ -1538,7 +1538,7 @@ messages report
 **What to do:**
 
 - **Use canonical test IDs:** `plab`, `ran`, `stroop`, `flanker`, `lwmc`, `wiki_vocab` and `bcst`.
-  The key `wmc` is accepted as an alias for `lwmc`.
+  The keys `wmc` and `wcst` are accepted as aliases for `lwmc` and `bcst` respectively.
 - **Use only supported keys:** `instructions_node_id` for every test. `items_node_id` is only
   supported for `plab`, `stroop`, `lwmc` and `wiki_vocab`; RAN, Flanker and BCST have no item
   node.

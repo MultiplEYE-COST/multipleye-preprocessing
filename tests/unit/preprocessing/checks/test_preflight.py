@@ -951,7 +951,7 @@ def _make_empty(path: Path) -> None:
 # Psychometric tests preflight checks
 # ---------------------------------------------------------------------------
 
-ALL_TESTS = ["PLAB", "RAN", "Stroop_Flanker", "WMC", "WikiVocab", "BCST"]
+ALL_TESTS = ["PLAB", "RAN", "Stroop_Flanker", "WMC", "WikiVocab", "WCST"]
 
 
 @pytest.fixture

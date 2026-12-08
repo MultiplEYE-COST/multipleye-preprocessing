@@ -37,7 +37,7 @@ PSYCHOMETRIC_TEST_IDS = (
 PSYCHOMETRIC_TESTS_WITH_ITEMS = frozenset({"plab", "stroop", "lwmc", "wiki_vocab"})
 
 #: Accepted aliases for config keys.
-PSYCHOMETRIC_TEST_ALIASES = {"wmc": "lwmc"}
+PSYCHOMETRIC_TEST_ALIASES = {"wmc": "lwmc", "wcst": "bcst"}
 
 #: Lab-configuration test names mapped to canonical test IDs.
 LAB_PSYCHOMETRIC_TEST_IDS = {
@@ -46,6 +46,7 @@ LAB_PSYCHOMETRIC_TEST_IDS = {
     "stroop_flanker": ("stroop", "flanker"),
     "wmc": ("lwmc",),
     "wiki_vocab": ("wiki_vocab",),
+    "wcst": ("bcst",),
     "bcst": ("bcst",),
 }
 

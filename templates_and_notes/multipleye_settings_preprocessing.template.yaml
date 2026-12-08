@@ -319,10 +319,10 @@ RUN_PSYCHOMETRIC_TESTS: true
 #   stroop_flanker -> stroop, flanker
 #   wmc -> lwmc
 #   wiki_vocab -> wiki_vocab
-#   bcst -> bcst
-# Add a flag and folder for an optional test, for example bcst: BCST.
-# Labs that deliver a WCST folder can use bcst: WCST instead.
-# Scoring is implemented for the known tests.
+#   wcst -> bcst
+# The key is the participant-config flag (wcst or bcst); the value is the raw
+# test folder name. Add a flag and folder for an optional test, for example
+# wcst: WCST. Scoring is implemented for the known tests.
 psychometric_test_mapping:
   plab: PLAB
   ran: RAN
