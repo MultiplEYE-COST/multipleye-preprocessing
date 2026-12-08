@@ -549,13 +549,15 @@ def test_used_question_images_backfilled_when_checksum_unchanged(
         / f"question_images_{suffix}"
     )
 
-    monkeypatch.setattr(plf_module, "_get_used_stimulus_versions", lambda _: {1})
+    monkeypatch.setattr(plf_module, "_get_used_question_image_versions", lambda *_: {1})
     prepare_language_folder(data_collection_name)
     assert (question_dir / "question_images_version_1").exists()
     assert not (question_dir / "question_images_version_2").exists()
 
     # Same source stimuli (checksum unchanged), but the used versions grew.
-    monkeypatch.setattr(plf_module, "_get_used_stimulus_versions", lambda _: {1, 2})
+    monkeypatch.setattr(
+        plf_module, "_get_used_question_image_versions", lambda *_: {1, 2}
+    )
     prepare_language_folder(data_collection_name)
 
     assert (question_dir / "question_images_version_2").exists()

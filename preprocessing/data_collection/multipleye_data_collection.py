@@ -2544,8 +2544,9 @@ class MultipleyeDataCollection:
         :param country: The country of the stimuli.
         :param stimulus_names: The names of the stimuli to load. If None, the predefined stimuli names in the
         global variable self.stimulus_names are used.
-        :param stimulus_order_version: The version of the questions to load. Specifies how the questions are ordered and the
-        shuffling of the answer options.
+        :param stimulus_order_version: The stimulus order version used to load the
+            trial order and the matching ``question_images_version_<n>`` folder
+            (including the shuffled answer options).
         :param lab_num: The lab number.
 
         """
@@ -2608,9 +2609,10 @@ class MultipleyeDataCollection:
 
     def _load_stimulus_order_version_from_logfile(self, session_identifier: str) -> int:
         """
-        Extract the question order and version from the session identifier.
+        Extract the stimulus order version from the session's GENERAL logfile.
         :param session_identifier: The session identifier.
-        :return: The question order version to correctly map participant, stimulus and question order versions.
+        :return: The stimulus order version used to load the stimulus order and the
+            matching ``question_images_version_<n>`` folder.
         """
         if session_identifier in self.sessions:
             session_path = self.sessions[session_identifier].session_folder_path
