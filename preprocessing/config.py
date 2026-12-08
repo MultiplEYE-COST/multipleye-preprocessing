@@ -781,6 +781,15 @@ class Settings:
         #: Maximum reaction time for Flanker in seconds.
         self.PSYM_FLANKER_MAX_RT = float("inf")
 
+        # Minimum reaction time for BCST in seconds.
+        self.PSYM_BCST_MIN_RT = 0.0
+
+        # Maximum reaction time for BCST in seconds.
+        self.PSYM_BCST_MAX_RT = float("inf")
+
+        # Required win streak for a BCST category.
+        self.PSYM_BCST_REQUIRED_WIN_STREAK = 5
+
         # --- REGULAR EXPRESSIONS ---
 
         #: Regex to parse generic messages from eye tracker logs.
@@ -881,6 +890,9 @@ class Settings:
 
         #: Subfolder name for WikiVocab tests.
         self.PSYM_WIKIVOCAB_DIR = Path("WikiVocab/")
+
+        #: Subfolder name for BCST tests.
+        self.PSYM_BCST_DIR = Path("WCST/")
 
         # --- GAZE PATTERNS AND EVENT PROPERTIES ---
 
@@ -1256,6 +1268,8 @@ class Settings:
             ("stroop_flanker", "PSYM_STROOP_FLANKER_DIR"),
             ("plab", "PSYM_PLAB_DIR"),
             ("wiki_vocab", "PSYM_WIKIVOCAB_DIR"),
+            ("wcst", "PSYM_BCST_DIR"),
+            ("bcst", "PSYM_BCST_DIR"),
         ):
             if flag in normalized:
                 setattr(self, setting_name, Path(normalized[flag]) / "")

@@ -58,7 +58,7 @@ def fix_psychometric_tests_structure(
     3. Any missing tests for a participant are logged to the console.
     4. Session data that has no matching participant config is still moved into a session-first
        folder (no config YAML is generated), and a warning lists every such session.
-    5. Data in test roots that are not part of the psychometric test mapping (e.g. 'WCST')
+    5. Data in test roots that are not part of the psychometric test mapping (e.g. 'MoCA')
        is left in place in the source and logged as a warning. The source folder is only
        removed once it is fully empty.
     6. Conflicting files are never overwritten. Identical duplicates are removed; differing

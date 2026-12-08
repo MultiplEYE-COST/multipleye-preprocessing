@@ -219,16 +219,16 @@ def test_restructure_keeps_unmapped_data_with_warning(psychometric_structure, ca
 
     (data_folder / "PLAB" / sid).mkdir(parents=True)
     (data_folder / "PLAB" / sid / "data.csv").touch()
-    # Data in a non-mapped test root (WCST) must be preserved, not moved.
-    (data_folder / "WCST" / "999_ZH_CH_1_PT1").mkdir(parents=True)
-    (data_folder / "WCST" / "999_ZH_CH_1_PT1" / "x.csv").touch()
+    # Data in a non-mapped test root (MoCA) must be preserved, not moved.
+    (data_folder / "MoCA" / "999_ZH_CH_1_PT1").mkdir(parents=True)
+    (data_folder / "MoCA" / "999_ZH_CH_1_PT1" / "x.csv").touch()
 
     with caplog.at_level(logging.WARNING):
         fix_psychometric_tests_structure(config_folder, data_folder, out_folder)
 
     assert (out_folder / sid / "PLAB" / "data.csv").exists()
     assert not (data_folder / "PLAB").exists()
-    assert (data_folder / "WCST").exists()
+    assert (data_folder / "MoCA").exists()
     assert "Unmoved data" in caplog.text
     assert not config_folder.exists()
 

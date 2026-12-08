@@ -13,6 +13,8 @@ from preprocessing.config import settings
 from preprocessing.psychometric_tests.preprocess_psychometric_tests import (
     _find_one_filetype_with_columns,
     _reaction_time_accuracy,
+    preprocess_all_sessions,
+    preprocess_bcst,
     preprocess_flanker,
     preprocess_lwmc,
     preprocess_plab,
@@ -1137,3 +1139,131 @@ def test_preprocess_lwmc_errors(tmp_path: Path, make_text_file, prep, error_msg)
         # Now run and expect error
         with pytest.raises(ValueError, match=error_msg):
             preprocess_lwmc(lwmc_ok)
+
+
+@pytest.mark.parametrize(
+    "rows, expected",
+    [
+        (
+            [
+                (100, True, ["color"], "color", 5),
+                (200, True, ["color", "number"], "number", 1),
+                (200, False, ["color", "shape"], "number", 0),
+                (200, False, ["shape"], "number", 0),
+                (300, True, ["number"], "number", 5),
+            ],
+            {
+                "BCST_rt_mean_sec": 200.0,
+                "BCST_accuracy": 3 / 5,
+                "BCST_num_items": 5,
+                "BCST_error_percent": 2 / 5,
+                "BCST_num_categories": 2,
+                "BCST_perseveration_percent": 2 / 5,
+                "BCST_perseveration_error_percent": 1 / 5,
+            },
+        ),
+    ],
+)
+def test_preprocess_bcst_basic(tmp_path: Path, make_text_file, rows, expected):
+    folder = tmp_path / "session" / "WCST"
+    header = ("rt", "success", "matched on categories", "active rule", "win streak")
+    df = pd.DataFrame(rows, columns=header)
+    csv_string = df.to_csv(path_or_buf=None, index=False)
+    make_text_file(folder / "bcst.csv", body=csv_string)
+    out = preprocess_bcst(folder)
+    for key, exp in expected.items():
+        assert out[key] == pytest.approx(exp)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [
+            (100, True, ["color"], "color", 5),
+            (200, True, ["color", "number"], "number", 1),
+            (200, False, ["color", "shape"], "number", 0),
+            (200, False, ["shape"], "number", 0),
+            (300, True, ["number"], "number", 5),
+        ],
+    ],
+)
+def test_preprocess_bcst_error(tmp_path: Path, make_text_file, rows):
+    folder = tmp_path / "session" / "WCST"
+    header = ("rt", "success", "matched on categories", "active rule", "win streak")
+    df = pd.DataFrame(rows, columns=header)
+    df = df.drop(columns=["win streak"])
+    csv_string = df.to_csv(path_or_buf=None, index=False)
+    make_text_file(folder / "bcst.csv", body=csv_string)
+    with pytest.raises(ValueError, match="BCST results missing or incomplete"):
+        preprocess_bcst(folder)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [
+            (100, True, ["color"], "color", 5),
+            (200, True, ["color", "number"], "number", 1),
+            (200, False, ["color", "shape"], "number", 0),
+            (200, False, ["shape"], "number", 0),
+            (300, True, ["number"], "number", 5),
+        ],
+    ],
+)
+def test_test_missing_from_one_session(
+    tmp_path: Path, make_text_file, monkeypatch, rows
+):
+    sids = ["001_ZH_CH_1_PT1", "002_ZH_CH_1_PT1"]
+    data_folder = tmp_path / "psychometric-tests-sessions"
+    data_folder.mkdir()
+    out_folder = tmp_path / "out"
+    monkeypatch.setattr(settings, "OUTPUT_DIR", out_folder)
+    ran_header = "Trial,Reading_Time\n"
+    ran_body = "1,2.5\n2,3.5\n"
+    for sid in sids:
+        ran_folder = data_folder / sid / "RAN"
+        ran_folder.mkdir(parents=True)
+        make_text_file(ran_folder / "ran.csv", header=ran_header, body=ran_body)
+
+    bcst_sid = sids[0]
+    bcst_folder = data_folder / bcst_sid / "WCST"
+    bcst_folder.mkdir()
+    bcst_header = (
+        "rt",
+        "success",
+        "matched on categories",
+        "active rule",
+        "win streak",
+    )
+    bcst_df = pd.DataFrame(rows, columns=bcst_header)
+    csv_string = bcst_df.to_csv(path_or_buf=None, index=False)
+    make_text_file(bcst_folder / "bcst.csv", body=csv_string)
+
+    out_path = preprocess_all_sessions(test_session_folder=data_folder)
+    df = pd.read_csv(out_path)
+    assert "RAN_Done" in df.columns
+    assert "BCST_Done" in df.columns
+    bcst_col = df["BCST_Done"]
+    assert (bcst_col[df["session_id"] == bcst_sid] == 1).all()
+    assert (bcst_col[df["session_id"] != bcst_sid] == 0).all()
+
+
+def test_one_test_not_in_dataset(tmp_path: Path, make_text_file, monkeypatch):
+    sids = ["001_ZH_CH_1_PT1", "002_ZH_CH_1_PT1"]
+    data_folder = tmp_path / "psychometric-tests-sessions"
+    data_folder.mkdir()
+    out_folder = tmp_path / "out"
+    monkeypatch.setattr(settings, "OUTPUT_DIR", out_folder)
+    header = "Trial,Reading_Time\n"
+    body = "1,2.5\n2,3.5\n"
+    for sid in sids:
+        ran_folder = data_folder / sid / "RAN"
+        ran_folder.mkdir(parents=True)
+        make_text_file(ran_folder / "ran.csv", header=header, body=body)
+
+    out_path = preprocess_all_sessions(test_session_folder=data_folder)
+    df = pd.read_csv(out_path)
+    assert "RAN_Done" in df.columns
+    assert "BCST_Done" not in df.columns
+    assert "PLAB_Done" in df.columns
+    assert df["PLAB_Done"].eq(0).all()

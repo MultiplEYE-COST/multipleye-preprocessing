@@ -101,6 +101,8 @@ language_tree:
   #   wiki_vocab:
   #     instructions_node_id: null
   #     items_node_id: null
+  #   bcst:
+  #     instructions_node_id: null
 
 # ----------------------- Stimulus Content Versions -----------------------
 # Only needed if your lab used MULTIPLE stimulus folders, e.g. after
@@ -222,6 +224,15 @@ psym_flanker_min_rt: 0.0
 # Maximum reaction time for Flanker in seconds.
 psym_flanker_max_rt: .inf
 
+# Minimum reaction time for BCST in seconds.
+psym_bcst_min_rt: 0.0
+
+# Maximum reaction time for BCST in seconds.
+psym_bcst_max_rt: .inf
+
+# Required win streak for a BCST category.
+psym_bcst_required_win_streak: 5
+
 # --- EYE TRACKER LABELS (do not change) ---
 tracked_eye: ["L", "R", "RIGHT", "LEFT"]
 
@@ -308,8 +319,10 @@ RUN_PSYCHOMETRIC_TESTS: true
 #   stroop_flanker -> stroop, flanker
 #   wmc -> lwmc
 #   wiki_vocab -> wiki_vocab
-# Add another flag and folder to restructure a new test, for example bcst: BCST.
-# Scoring is only implemented for the known tests.
+#   wcst -> bcst
+# The key is the participant-config flag (wcst or bcst); the value is the raw
+# test folder name. Add a flag and folder for an optional test, for example
+# wcst: WCST. Scoring is implemented for the known tests.
 psychometric_test_mapping:
   plab: PLAB
   ran: RAN

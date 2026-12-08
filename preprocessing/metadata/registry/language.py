@@ -65,8 +65,8 @@ FIELDS = (
         semantic_category="language",
         aggregation_behavior="static",
         notes=(
-            "Canonical IDs are plab, ran, stroop, flanker, lwmc and wiki_vocab. "
-            "The codebook structure also supports future test IDs."
+            "Canonical IDs are plab, ran, stroop, flanker, lwmc, wiki_vocab "
+            "and bcst. The codebook structure also supports future test IDs."
         ),
     ),
     CodebookField(
