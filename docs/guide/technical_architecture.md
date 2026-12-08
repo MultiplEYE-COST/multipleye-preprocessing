@@ -55,19 +55,20 @@ The participant ID is always three digits and unique only within a dataset.
 Each session folder must contain an EDF (or ASC) file and a `logfiles/` subfolder with:
 
 - `completed_stimuli.csv` — which stimuli the participant actually read
-- `question_order_versions.csv` — per-trial question order version (`1` to `8`)
+- `question_order_versions.csv` — per-trial question-order randomisation version (`1` to `8`)
 - `EXPERIMENT_{...}.txt` — trial-level log from PsychoPy
 - `GENERAL_LOGFILE_{...}.txt` — contains the stimulus order version number
 
 **Three version concepts are distinct.** The stimulus content version is the
 `stimulus_versions` folder suffix (`stimuli_<dcn>_<suffix>/`), a packaging concept
 used by the pEYEpline. The stimulus order version is the participant-level
-`version_number` in `config/stimulus_order_versions_*.csv`, also logged as
-`STIMULUS_ORDER_VERSION_<n>`. The image-creation and experiment code use the same
-number to build the `question_images_version_<n>` folder, so the stimulus order
-version and the question-image version are the same number by construction. They are
-not the content version suffix. The question order version in
-`question_order_versions.csv` is a different, per-trial value.
+randomisation version. It is the `version_number` in
+`config/stimulus_order_versions_*.csv`, also logged as `STIMULUS_ORDER_VERSION_<n>`.
+The image-creation and experiment code use the same randomisation number to build
+the `question_images_version_<n>` folder, so the stimulus order version and the
+question-image version are the same number by construction. They are not the content
+version suffix. The question order version in `question_order_versions.csv` is a
+different, per-trial question-order randomisation.
 
 A content-version package may ship only the question-image versions that were used
 in that version. The copy step warns when a selected session's number is not present
