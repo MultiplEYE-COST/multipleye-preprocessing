@@ -353,7 +353,7 @@ stimulus_versions:
 ```
 
 This means: participants `008` and `010` saw the version in the folder ending in `_v2`. All other
-participants saw the default version.
+participants saw the default version whose folder name has no suffix.
 
 For the collection `MultiplEYE_XX_XX_Example_1_2026`, the default folder is
 `stimuli_MultiplEYE_XX_XX_Example_1_2026/` and the `v2` folder is
