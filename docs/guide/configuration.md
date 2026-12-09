@@ -276,9 +276,13 @@ case, you can provide your own units.
 **How to provide custom units:** Put your files in a folder called `custom_units_of_analysis`
 inside the stimulus folder. Each file must have exactly the same name as the AOI file it belongs
 to. Besides your two unit columns, each file must contain the columns `char`, `char_idx` and
-`page`, and, in case of question AOI files, `question_image_version`. The characters, their index 
+`page`, and, in case of question AOI files, `question_image_version`. The characters, their index
 numbers and their pages must match the original AOI file exactly.
 Only the assignment of characters to units may differ.
+
+Files for the comprehension questions (AOI files with `questions` in their name) also need the
+column `question_image_version`. Only the rows with the value `question_images_version_1` are
+used. The other question image versions are not read from your file.
 
 **What happens during processing:**
 

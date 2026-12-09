@@ -48,10 +48,29 @@ Solutions to common warnings and errors.
 
 ::::
 
-The pEYEpline for the MultiplEYE corpus by {cite:t}`JakobiDingEtAl2025MultipleyeCorpus`. The
-pEYEpline is designed to process the raw eye-tracking data and psychometric test data collected in
-the MultiplEYE project, transforming it into a standardized format suitable for analysis and sharing
-with the research community.
+The pEYEpline is a preprocessing pipeline for eye-tracking-while-reading data. It takes the raw
+recordings of a reading experiment and turns them, step by step, into preprocessed data that is
+ready for analysis and for sharing with the research community, for example fixations, saccades
+and reading measures. It also scores a bunch of psychometric tests that participants completed.
+
+Currently, the pEYEpline supports the data of the MultiplEYE project
+{cite:p}`JakobiDingEtAl2025MultipleyeCorpus` and the MeRID project. Support for other
+eye-tracking-while-reading datasets is planned.
+
+## Transparent preprocessing
+
+Preprocessing eye-tracking data involves many decisions, for example which method is used to
+detect fixations, whether fixation positions are corrected, or which sessions are excluded. In
+research, these decisions are often not reported, which makes results hard to reproduce and
+compare.
+
+The main goal of the pEYEpline is to make preprocessing transparent and to help the resulting data
+follow the [FAIR principles](https://www.go-fair.org/fair-principles/) (Findable, Accessible,
+Interoperable, Reusable). All your decisions are made in one configuration file (see
+{ref}`configuration_guide`), and every setting and every processing step is recorded in overview
+files that are saved together with the processed data (see {ref}`where_settings_are_recorded` and
+{ref}`metadata_yaml`). This way, anyone who uses the data later can see exactly how it was
+processed.
 
 The pEYEpline is built in Python and its core functionalities rely on the `pymovements` library,
 which provides tools for processing eye-tracking data.
@@ -92,10 +111,9 @@ pEYEpline on your data collection.
 
 ## How to cite
 
-If you use the pEYEpline, or parts of it in your research, please cite it as specified in {cite:t}
-`Jakobi2026MultiplEYEPreprocessing`. You can also find citation information for this project in the
-`CITATION.cff`
-file in the repository and cite it accordingly.
+If you use the pEYEpline, or parts of it in your research, please cite it as specified in
+{cite:t}`Jakobi2026MultiplEYEPreprocessing`. You can also find citation information for this
+project in the `CITATION.cff` file in the repository and cite it accordingly.
 
 ## Acknowledgments
 
