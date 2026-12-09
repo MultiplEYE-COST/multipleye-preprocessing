@@ -77,8 +77,11 @@ uv sync
 source .venv/bin/activate
 ```
 
-1. Run the pEYEpline: `run_preprocessing`
-2. Update settings in `multipleye_settings_preprocessing.yaml`
+1. Run the pEYEpline: `run_preprocessing`. The first time, it creates the configuration file
+   `multipleye_settings_preprocessing.yaml` and stops.
+2. Fill in the configuration file. **Read the {ref}`configuration_guide` page first**: this file
+   decides how your data is processed, and all your settings are recorded with the processed
+   data.
 3. Rerun the pEYEpline: `run_preprocessing`
 
 ## Setup and use

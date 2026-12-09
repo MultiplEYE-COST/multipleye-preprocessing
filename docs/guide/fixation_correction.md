@@ -2,25 +2,41 @@
 
 # Fixation Correction
 
-The pEYEpline corrects drift in fixation locations before scanpaths and reading measures are
-calculated. Drift correction moves each fixation toward the text line it was read from. It is
-useful when the recorded gaze drifts away from the line during a trial.
+During a recording, the measured gaze positions often shift slightly away from where the
+participant actually looked. This is called drift. In reading data, drift can make a fixation
+land on the line above or below the line that was actually read, so it would be assigned to the
+wrong words.
 
-The correction is **on by default** (`RUN_FIXATION_CORRECTION: true`). Set it to `false` to
-disable it.
+Correcting this drift is common practice in eye-tracking reading research, but it is often not
+reported. In reading data, drift is relatively easy to detect and correct, because the lines of
+text give an orientation: it can be said relatively reliably which line the participant was
+reading. Fixation correction therefore moves each fixation onto the line that was most likely
+being read. Only the position across the lines changes: for horizontal text the vertical position,
+for top-to-bottom text the horizontal position (see {ref}`fixation_correction_direction`).
+
+The pEYEpline corrects the fixations after they are detected and before scanpaths and reading
+measures are calculated. The correction is **on by default** (`RUN_FIXATION_CORRECTION: true`).
+It is recorded in the dataset overview file, so that anyone using the data can see whether and
+how the fixations were corrected.
+
+(fixation_correction_direction)=
 
 ## Text direction
 
-The script direction comes from `Script_direction` in the lab configuration of the active
-stimulus version. `LabConfig` is loaded per stimulus folder, so a collection that uses
-`stimulus_versions` can mix horizontal and vertical sessions.
+Fixation correction works for horizontal and for vertical text. The reading direction comes from
+`Script_direction` in the lab configuration of each stimulus version, so a data collection that
+uses `stimulus_versions`, i.e., different stimulus versions, can contain both horizontal and vertical sessions.
 
-- `ltr` and `rtl` use the usual vertical line correction. For `rtl`, the direction is passed to
-  pymovements so that right-to-left line processing is used.
-- `ttb` is top-to-bottom vertical text. The pipeline transposes fixation coordinates and AOI
-  geometry, so columns become horizontal lines for pymovements, then transposes the corrected
-  locations back. The fixed coordinate is therefore x, while y is preserved.
-- `btt` is rejected with a clear error. The current stimulus generator does not produce it.
+- **Horizontal text** (`ltr`, left to right, and `rtl`, right to left): the lines are horizontal,
+  so fixations are moved up or down onto the lines. Their horizontal position stays the same. For
+  `rtl`, pymovements is told that the lines are read from right to left.
+- **Vertical text from top to bottom** (`ttb`): the lines are vertical columns, so the correction
+  happens on the other axis. Fixations are moved left or right onto the columns, and their
+  vertical position stays the same. Technically, the pEYEpline turns the page by 90 degrees
+  (it swaps the x and y coordinates of the fixations and AOIs), so that the columns become
+  horizontal lines for pymovements, and then turns the corrected positions back.
+- **Vertical text from bottom to top** (`btt`) is not supported. The pEYEpline stops with an
+  error. The current MultiplEYE stimulus generator does not create such stimuli.
 
 See {ref}`configuration_guide` for a mixed-direction `stimulus_versions` example.
 
@@ -29,6 +45,8 @@ See {ref}`configuration_guide` for a mixed-direction `stimulus_versions` example
 Correction runs after fixation detection and before scanpaths, reading measures and sanity plots.
 The raw detected fixations are saved first. The corrected fixations are then used by all later
 stages for that session.
+
+(fixation_correction_on)=
 
 ## When correction is on
 
@@ -41,6 +59,8 @@ This is the default:
 - Corrected fixation files keep the original coordinates in `location_x_original` and
   `location_y_original`.
 - The applied algorithm is stored in `correction_algorithm`.
+
+(fixation_correction_off)=
 
 ## When correction is off
 
@@ -81,24 +101,48 @@ project folder and not a folder inside `internal/`.
 
 ## Settings
 
+The settings for fixation correction are in the configuration file, in the part "Methodological
+settings" (see {ref}`configuration_guide`). The default values are the ones used for MultiplEYE.
+You may change them, but think carefully before you do, because they directly affect your
+results, and report any change, for example in the methods section of your paper.
+
 ```yaml
 RUN_FIXATION_CORRECTION: true
 fixation_correction_algorithm: "wisdom_of_the_crowd"
 fixation_correction_kwargs: {}
-fixations_uncorrected_folder: "fixations_uncorrected/"
 ```
 
-- `RUN_FIXATION_CORRECTION` enables or disables the step.
-- `fixation_correction_algorithm` accepts a single algorithm or `wisdom_of_the_crowd`.
-  Supported single algorithms are `attach`, `chain`, `cluster`, `compare`, `merge`, `regress`,
-  `segment`, `slice`, `split`, `stretch` and `warp`.
-- `wisdom_of_the_crowd` runs all algorithms and combines their line assignments by majority vote.
-  No kwargs are required; each algorithm uses its own defaults.
-- `fixation_correction_kwargs` passes extra tuning parameters to the algorithms.
-- `fixations_uncorrected_folder` is the subfolder name inside the processed data collection.
+- `RUN_FIXATION_CORRECTION`: whether fixations are corrected (default: `true`). Correction is the
+  recommended way of processing new data collections.
+  - `true`: the corrected fixations are used for everything that follows: scanpaths, reading
+    measures and the plots in the sanity check reports. The original, uncorrected fixations are
+    kept in `fixations_uncorrected/` (see {ref}`fixation_correction_on`).
+  - `false`: no correction is done. Instead, each AOI is extended by half the space between two
+    lines, so that fixations slightly above or below a line can still be assigned to it. This is
+    called AOI enlargement (see {ref}`fixation_correction_off`).
+- `fixation_correction_algorithm`: which correction method is used (default:
+  `"wisdom_of_the_crowd"`).
+  - `"wisdom_of_the_crowd"` (short form: `"woc"`) runs all available methods. Each method
+    suggests a line for each fixation, and the line chosen by most methods is used. No additional
+    settings are needed; each method uses its own default values.
+  - You can also use a single method: `attach`, `chain`, `cluster`, `compare`, `merge`, `regress`,
+    `segment`, `slice`, `split`, `stretch` or `warp`.
+- `fixation_correction_kwargs`: additional settings for the correction methods, for example
+  `{"x_thresh": 250.0}` (default: `{}`, no additional settings). A setting is passed to every
+  method that accepts it, so use this with care.
 
-Direction is not a pipeline setting. It is read from `Script_direction` in each stimulus version's
-lab configuration. Missing values default to `ltr`.
+The name of the folder for the uncorrected fixations is set with `fixations_uncorrected_folder`
+(default: `"fixations_uncorrected/"`). This is one of the settings that should not be changed.
+
+Two things that matter for fixation correction are **not** settings in the configuration file,
+because they are determined by how the stimuli were created:
+
+- **The reading direction** is read from `Script_direction` in the lab configuration of each
+  stimulus version. Missing values default to `ltr`. See {ref}`fixation_correction_direction`.
+- **The position of the final dot** is read from the lab configuration of the stimuli. See
+  {ref}`final_fixation_dot`.
+
+(final_fixation_dot)=
 
 ## Final fixation dot
 

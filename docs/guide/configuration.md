@@ -576,45 +576,23 @@ of the dataset overview file.
 
 #### Correcting fixation positions
 
-These settings control the correction of vertical drift, which can cause fixations to be
-assigned to the line above or below the line that was actually read. Fixation correction moves
-the fixations back onto the lines of text. The pEYEpline uses the drift correction methods of
-pymovements for this. See {ref}`fixation_correction` for details and
-examples.
-
-Fixation correction is switched on by default and is the recommended way of processing new data
-collections.
+During a recording, the measured gaze positions often drift slightly, so that fixations can land
+on a neighbouring line instead of the line that was actually read. Fixation correction moves the
+fixations back onto the line that was most likely being read (for top-to-bottom text: onto the
+column). This is common practice in reading research, but often not reported. The pEYEpline uses
+the drift correction methods of pymovements for this. Correction is switched on by default.
 
 - `RUN_FIXATION_CORRECTION`: whether fixations are corrected (default: `true`).
-  - `true`: the corrected fixations are used for everything that follows: scanpaths, reading
-    measures and the plots in the sanity check reports. The original, uncorrected fixations are
-    kept in the folder `fixations_uncorrected/` in the output folder.
-  - `false`: no correction is done. Instead, the AOIs (the boxes around the characters) are made
-    a little larger, by half the space between two lines. This way, fixations that are slightly
-    above or below a line can still be assigned to it. This is called AOI enlargement.
 - `fixation_correction_algorithm`: which correction method is used (default:
-  `"wisdom_of_the_crowd"`). The default combines all available methods: each method suggests a
-  line for each fixation, and the line chosen by most methods is used. You can also use a single
-  method: `attach`, `chain`, `cluster`, `compare`, `merge`, `regress`, `segment`, `slice`,
-  `split`, `stretch` or `warp`. The short form `"woc"` means the same as
-  `"wisdom_of_the_crowd"`.
-- `fixation_correction_kwargs`: additional settings for the correction methods, for example
-  `{"x_thresh": 250.0}` (default: `{}`, no additional settings). A setting is passed to every
-  method that accepts it, so use this with care.
+  `"wisdom_of_the_crowd"`, which combines all available methods).
+- `fixation_correction_kwargs`: additional settings for the correction methods (default: `{}`,
+  no additional settings).
 
-Two things that matter for fixation correction are **not** settings in the configuration file,
-because they are determined by how the stimuli were created:
+See {ref}`fixation_correction` for what each setting does, which methods are available, how the
+output changes when correction is on or off, and how the reading direction and the final dot are
+handled.
 
-- **The position of the final dot** on each page (the dot participants look at to go to the next
-  page) is read from the lab configuration in the stimulus folder (`POS_BOTTOM_DOT_X_PX`,
-  `POS_BOTTOM_DOT_Y_PX` and `FIX_DOT_RADIUS`). For older stimulus folders without these values,
-  the pEYEpline calculates the position from the layout of the stimuli.
-- **The reading direction** is also read from the lab configuration (`Script_direction`), see
-  {ref}`stimulus_content_versions`.
-
-**Where it is recorded:** whether correction was used, the method and the additional settings
-are recorded in the `processing_config` section of the dataset overview file. The field
-`aoi_enlargement` shows whether the AOIs were enlarged (`half_line_spacing`) or not (`none`).
+**Where it is recorded:** in the `processing_config` section of the dataset overview file.
 
 ### 4. Settings that should not be changed
 
