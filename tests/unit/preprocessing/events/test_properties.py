@@ -90,7 +90,7 @@ def _reference_properties(
     properties: list[tuple[str, dict]],
 ) -> pl.DataFrame:
     """Compute properties with pymovements' EventSamplesProcessor as reference."""
-    join_on = list(gaze.trial_columns) + ["name", "onset", "offset"]
+    join_on = list(gaze.trial_columns) + ["name", "onset", "duration"]
     result = gaze.events.frame.filter(pl.col("name") == event_name).select(join_on)
     for prop_name, kwargs in properties:
         processor = pm.EventSamplesProcessor((prop_name, kwargs))
@@ -109,7 +109,7 @@ def _assert_properties_match(
     event_name: str,
     properties: list[tuple[str, dict]],
 ) -> None:
-    join_on = list(gaze.trial_columns) + ["name", "onset", "offset"]
+    join_on = list(gaze.trial_columns) + ["name", "onset", "duration"]
     prop_names = [name for name, _ in properties]
     reference = _reference_properties(gaze, event_name, properties).sort(join_on)
     actual = gaze.events.frame.filter(pl.col("name") == event_name).select(
@@ -129,7 +129,9 @@ SACCADE_PROPERTIES = [
 
 def test_fixation_properties_match_pymovements():
     gaze = _make_gaze()
-    gaze.detect("ivt", minimum_duration=100, velocity_threshold=20.0)
+    gaze.detect(
+        "ivt", minimum_duration=100, velocity_threshold=20.0, sampling_rate=1000
+    )
 
     compute_event_properties(gaze, "fixation", FIXATION_PROPERTIES)
 
@@ -138,7 +140,9 @@ def test_fixation_properties_match_pymovements():
 
 def test_saccade_properties_match_pymovements():
     gaze = _make_gaze()
-    gaze.detect("microsaccades", minimum_duration=6, threshold_factor=6.0)
+    gaze.detect(
+        "microsaccades", minimum_duration=6, threshold_factor=6.0, sampling_rate=1000
+    )
 
     compute_event_properties(gaze, "saccade", SACCADE_PROPERTIES)
 
@@ -147,7 +151,9 @@ def test_saccade_properties_match_pymovements():
 
 def test_location_supports_median():
     gaze = _make_gaze()
-    gaze.detect("ivt", minimum_duration=100, velocity_threshold=20.0)
+    gaze.detect(
+        "ivt", minimum_duration=100, velocity_threshold=20.0, sampling_rate=1000
+    )
     properties = [("location", {"position_column": "pixel", "method": "median"})]
 
     compute_event_properties(gaze, "fixation", properties)
@@ -157,13 +163,17 @@ def test_location_supports_median():
 
 def test_shared_property_updated_per_event_type():
     gaze = _make_gaze()
-    gaze.detect("ivt", minimum_duration=100, velocity_threshold=20.0)
+    gaze.detect(
+        "ivt", minimum_duration=100, velocity_threshold=20.0, sampling_rate=1000
+    )
     compute_event_properties(gaze, "fixation", FIXATION_PROPERTIES)
     fixation_dispersion = gaze.events.frame.filter(pl.col("name") == "fixation")[
         "dispersion"
     ]
 
-    gaze.detect("microsaccades", minimum_duration=6, threshold_factor=6.0)
+    gaze.detect(
+        "microsaccades", minimum_duration=6, threshold_factor=6.0, sampling_rate=1000
+    )
     compute_event_properties(gaze, "saccade", SACCADE_PROPERTIES)
 
     frame = gaze.events.frame
@@ -182,7 +192,9 @@ def test_shared_property_updated_per_event_type():
 
 def test_event_without_samples_gets_null_properties():
     gaze = _make_gaze()
-    gaze.detect("ivt", minimum_duration=100, velocity_threshold=20.0)
+    gaze.detect(
+        "ivt", minimum_duration=100, velocity_threshold=20.0, sampling_rate=1000
+    )
     n_with_samples = gaze.events.frame.height
 
     # Event times are integer milliseconds in polars 2.0.
@@ -192,7 +204,6 @@ def test_event_without_samples_gets_null_properties():
             "trial": ["trial_00"],
             "name": ["fixation"],
             "onset": [100_000_000],
-            "offset": [100_000_200],
             "duration": [200],
         },
         schema=gaze.events.frame.schema,
@@ -214,8 +225,8 @@ def test_event_without_samples_gets_null_properties():
     reference = _reference_properties(gaze, "fixation", FIXATION_PROPERTIES).filter(
         pl.col("onset") < threshold
     )
-    columns = ["trial", "name", "onset", "offset", "location", "dispersion"]
-    order = ["trial", "name", "onset", "offset"]
+    columns = ["trial", "name", "onset", "duration", "location", "dispersion"]
+    order = ["trial", "name", "onset", "duration"]
     assert_frame_equal(
         with_samples.select(columns).sort(order),
         reference.select(columns).sort(order),
@@ -226,7 +237,9 @@ def test_event_without_samples_gets_null_properties():
 
 def test_empty_events_adds_null_columns():
     gaze = _make_gaze()
-    gaze.detect("ivt", minimum_duration=100, velocity_threshold=20.0)
+    gaze.detect(
+        "ivt", minimum_duration=100, velocity_threshold=20.0, sampling_rate=1000
+    )
 
     compute_event_properties(gaze, "saccade", SACCADE_PROPERTIES)
 
@@ -245,7 +258,9 @@ def test_multiple_trial_columns():
         pixel_columns=["pixel_x", "pixel_y"],
         velocity_columns=["velocity_x", "velocity_y"],
     )
-    gaze.detect("ivt", minimum_duration=100, velocity_threshold=20.0)
+    gaze.detect(
+        "ivt", minimum_duration=100, velocity_threshold=20.0, sampling_rate=1000
+    )
 
     compute_event_properties(gaze, "fixation", FIXATION_PROPERTIES)
 
