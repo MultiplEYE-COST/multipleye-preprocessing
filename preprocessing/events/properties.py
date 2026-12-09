@@ -38,7 +38,7 @@ def compute_event_properties(
         ``location``, ``dispersion``, ``amplitude`` and ``peak_velocity``.
     """
     trial_columns = list(gaze.trial_columns or [])
-    join_on = trial_columns + ["name", "onset", "offset"]
+    join_on = trial_columns + ["name", "onset", "duration"]
     prop_names = [prop_name for prop_name, _ in properties]
 
     events = gaze.events.frame.filter(pl.col("name") == event_name)
@@ -55,7 +55,10 @@ def compute_event_properties(
     keys = events.select(join_on).with_columns(
         pl.int_range(pl.len(), dtype=pl.Int64).alias("_event_id")
     )
-    event_bounds = _convert_time_to_ms(keys, ["onset", "offset"])
+    event_bounds = _convert_time_to_ms(keys, ["onset", "duration"])
+    event_bounds = event_bounds.with_columns(
+        (pl.col("onset") + pl.col("duration")).alias("_end")
+    )
 
     samples = _convert_time_to_ms(gaze.samples, ["time"])
 
@@ -63,7 +66,7 @@ def compute_event_properties(
     event_bounds = event_bounds.sort(trial_columns + ["onset"])
 
     joined = samples.join_asof(
-        event_bounds.select(trial_columns + ["onset", "offset", "_event_id"]),
+        event_bounds.select(trial_columns + ["onset", "_end", "_event_id"]),
         left_on="time",
         right_on="onset",
         by=trial_columns or None,
@@ -71,7 +74,7 @@ def compute_event_properties(
         check_sortedness=False,
     )
     joined = joined.filter(
-        pl.col("_event_id").is_not_null() & (pl.col("time") <= pl.col("offset"))
+        pl.col("_event_id").is_not_null() & (pl.col("time") < pl.col("_end"))
     )
 
     aggregations = [
