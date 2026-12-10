@@ -248,6 +248,7 @@ def prepare_language_folder(data_collection_name: str | None = None):
             preprocessed_stimulus_path,
             eye_tracking_sessions_path,
             dcn,
+            version_suffix=version_suffix,
         )
 
         prepare_aoi_folder(
@@ -319,9 +320,12 @@ def _copy_used_question_images(
     dest_stimulus_dir: Path,
     eye_tracking_sessions_dir: Path,
     dcn: Dcn,
+    version_suffix: str | None,
 ) -> None:
-    """Copy the question-image versions used by the selected sessions.
+    """Copy the question-image versions used by the sessions of one content version.
 
+    Only sessions mapped to ``version_suffix`` via ``stimulus_versions`` are
+    considered, so versions used by another content folder are not copied here.
     Runs on every preparation, independent of the source ``.copy_checksum``,
     because the set of used order versions can change with the session selection
     (``include_sessions`` / ``exclude_sessions`` / ``include_pilots``) even when
@@ -330,8 +334,10 @@ def _copy_used_question_images(
     from preprocessing import settings
 
     suffix = f"{dcn.lang.lower()}_{dcn.country.lower()}_{dcn.lab}"
-    used_versions = _get_used_stimulus_versions(eye_tracking_sessions_dir)
-    logger.debug(f"Identified used stimulus versions: {used_versions}")
+    used_versions = _get_used_question_image_versions(
+        eye_tracking_sessions_dir, version_suffix
+    )
+    logger.debug(f"Identified used question-image versions: {used_versions}")
 
     dest_stimulus_dir.mkdir(parents=True, exist_ok=True)
     _copy_used_version_folders(
@@ -355,8 +361,9 @@ def _copy_used_version_folders(
 ) -> None:
     """Copy the ``question_images_version_<n>`` folders that are actually used.
 
-    The stimulus package ships version folders for all randomisation versions;
-    only the ones used by the sessions are copied to the output.
+    A stimulus package may ship all randomisation versions or only the ones that
+    were used (for example the trimmed Nuuk vs1/vs2/vs3 packages). Missing source
+    version folders are reported as a warning instead of being skipped silently.
     """
     if not source_base.exists():
         return
@@ -366,20 +373,36 @@ def _copy_used_version_folders(
         version_folder = f"question_images_version_{version}"
         source_version = source_base / version_folder
         dest_version = dest_base / version_folder
-        if source_version.exists() and not dest_version.exists():
+        if not source_version.exists():
+            logger.warning(
+                f"Question-image version folder {version_folder} is missing in "
+                f"{source_base}. The copied stimuli will not contain it."
+            )
+            continue
+        if not dest_version.exists():
             logger.info(f"Copying {version_folder}...")
             _copytree(source_version, dest_version)
 
 
-def _get_used_stimulus_versions(eye_tracking_sessions_dir: Path) -> set[int]:
-    """Return the stimulus order versions used by the selected sessions.
+def _get_used_question_image_versions(
+    eye_tracking_sessions_dir: Path, version_suffix: str | None
+) -> set[int]:
+    """Return the question-image versions used by the sessions of one content version.
 
-    Only sessions that pass the configured include/exclude/pilot filters are
-    considered, so excluded sessions do not cause extra question images to be
-    copied.
+    The values are the stimulus order versions from the session logfile (or ASC
+    fallback), which the pEYEpline also uses to select the
+    ``question_images_version_<n>`` folder. They are not stimulus content version
+    suffixes.
+
+    Only sessions mapped to ``version_suffix`` and passing the configured
+    include/exclude/pilot filters are considered, so excluded sessions or sessions
+    from another content version do not cause extra question images to be copied.
     """
     used_versions: set[int] = set()
     for session_folder in _iter_selected_session_folders(eye_tracking_sessions_dir):
+        pid = session_folder.name.split("_")[0]
+        if version_suffix_for_pid(pid) != version_suffix:
+            continue
         _extract_from_session(session_folder, used_versions)
 
     return used_versions

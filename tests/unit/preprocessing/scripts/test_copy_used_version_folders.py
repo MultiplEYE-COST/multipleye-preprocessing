@@ -48,12 +48,18 @@ def test_aoi_question_images_copied_when_enabled(tmp_path, monkeypatch):
     dest = tmp_path / "preprocessed"
     _make_version_folder(source / "aoi_question_images_en_uk_1", 7)
 
-    monkeypatch.setattr(plf, "_get_used_stimulus_versions", lambda _: {7})
+    monkeypatch.setattr(
+        plf, "_get_used_question_image_versions", lambda _, version_suffix: {7}
+    )
     monkeypatch.setattr(settings, "_loaded", True)
     monkeypatch.setitem(settings.__dict__, "COPY_AOI_IMAGES_OVERLAY", True)
 
     plf._copy_used_question_images(
-        source, dest, tmp_path / "sessions", Dcn("MultiplEYE_EN_UK_London_1_2025")
+        source,
+        dest,
+        tmp_path / "sessions",
+        Dcn("MultiplEYE_EN_UK_London_1_2025"),
+        version_suffix=None,
     )
 
     assert (
@@ -66,12 +72,18 @@ def test_aoi_question_images_not_copied_when_disabled(tmp_path, monkeypatch):
     dest = tmp_path / "preprocessed"
     _make_version_folder(source / "aoi_question_images_en_uk_1", 7)
 
-    monkeypatch.setattr(plf, "_get_used_stimulus_versions", lambda _: {7})
+    monkeypatch.setattr(
+        plf, "_get_used_question_image_versions", lambda _, version_suffix: {7}
+    )
     monkeypatch.setattr(settings, "_loaded", True)
     monkeypatch.setitem(settings.__dict__, "COPY_AOI_IMAGES_OVERLAY", False)
 
     plf._copy_used_question_images(
-        source, dest, tmp_path / "sessions", Dcn("MultiplEYE_EN_UK_London_1_2025")
+        source,
+        dest,
+        tmp_path / "sessions",
+        Dcn("MultiplEYE_EN_UK_London_1_2025"),
+        version_suffix=None,
     )
 
     assert not (dest / "aoi_question_images_en_uk_1").exists()
