@@ -362,8 +362,10 @@ def _copy_used_version_folders(
     """Copy the ``question_images_version_<n>`` folders that are actually used.
 
     A stimulus package may ship all randomisation versions or only the ones that
-    were used (for example the trimmed Nuuk vs1/vs2/vs3 packages). Missing source
-    version folders are reported as a warning instead of being skipped silently.
+    were used (for example the trimmed Nuuk vs1/vs2/vs3 packages). A missing
+    source version folder raises a :class:`FileNotFoundError` instead of being
+    skipped silently, because the processing would otherwise fail later during
+    the sanity check.
     """
     if not source_base.exists():
         return
@@ -374,11 +376,13 @@ def _copy_used_version_folders(
         source_version = source_base / version_folder
         dest_version = dest_base / version_folder
         if not source_version.exists():
-            logger.warning(
-                f"Question-image version folder {version_folder} is missing in "
-                f"{source_base}. The copied stimuli will not contain it."
+            raise FileNotFoundError(
+                f"Question-image version folder '{version_folder}' is missing in "
+                f"'{source_base}'. The selected sessions use this version, so the "
+                "question images must be present in the stimulus package. Ask the "
+                "team to upload the missing folder or correct the stimulus order "
+                "version."
             )
-            continue
         if not dest_version.exists():
             logger.info(f"Copying {version_folder}...")
             _copytree(source_version, dest_version)

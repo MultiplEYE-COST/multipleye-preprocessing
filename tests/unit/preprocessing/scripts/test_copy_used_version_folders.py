@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from preprocessing.config import settings
 from preprocessing.models.dcn import Dcn
 from preprocessing.scripts import prepare_language_folder as plf
@@ -30,6 +32,15 @@ def test_missing_source_base_is_noop(tmp_path):
     dest = tmp_path / "dest"
     plf._copy_used_version_folders(tmp_path / "does_not_exist", dest, {5})
     assert not dest.exists()
+
+
+def test_missing_version_folder_raises(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    _make_version_folder(source, 5)
+
+    with pytest.raises(FileNotFoundError, match="question_images_version_9"):
+        plf._copy_used_version_folders(source, dest, {5, 9})
 
 
 def test_existing_destination_version_is_kept(tmp_path):
