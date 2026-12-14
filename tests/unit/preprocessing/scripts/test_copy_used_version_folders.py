@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from preprocessing.config import settings
 from preprocessing.models.dcn import Dcn
 from preprocessing.scripts import prepare_language_folder as plf
@@ -32,6 +34,15 @@ def test_missing_source_base_is_noop(tmp_path):
     assert not dest.exists()
 
 
+def test_missing_version_folder_raises(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    _make_version_folder(source, 5)
+
+    with pytest.raises(FileNotFoundError, match="question_images_version_9"):
+        plf._copy_used_version_folders(source, dest, {5, 9})
+
+
 def test_existing_destination_version_is_kept(tmp_path):
     source = tmp_path / "source"
     dest = tmp_path / "dest"
@@ -48,12 +59,18 @@ def test_aoi_question_images_copied_when_enabled(tmp_path, monkeypatch):
     dest = tmp_path / "preprocessed"
     _make_version_folder(source / "aoi_question_images_en_uk_1", 7)
 
-    monkeypatch.setattr(plf, "_get_used_stimulus_versions", lambda _: {7})
+    monkeypatch.setattr(
+        plf, "_get_used_question_image_versions", lambda _, version_suffix: {7}
+    )
     monkeypatch.setattr(settings, "_loaded", True)
     monkeypatch.setitem(settings.__dict__, "COPY_AOI_IMAGES_OVERLAY", True)
 
     plf._copy_used_question_images(
-        source, dest, tmp_path / "sessions", Dcn("MultiplEYE_EN_UK_London_1_2025")
+        source,
+        dest,
+        tmp_path / "sessions",
+        Dcn("MultiplEYE_EN_UK_London_1_2025"),
+        version_suffix=None,
     )
 
     assert (
@@ -66,12 +83,18 @@ def test_aoi_question_images_not_copied_when_disabled(tmp_path, monkeypatch):
     dest = tmp_path / "preprocessed"
     _make_version_folder(source / "aoi_question_images_en_uk_1", 7)
 
-    monkeypatch.setattr(plf, "_get_used_stimulus_versions", lambda _: {7})
+    monkeypatch.setattr(
+        plf, "_get_used_question_image_versions", lambda _, version_suffix: {7}
+    )
     monkeypatch.setattr(settings, "_loaded", True)
     monkeypatch.setitem(settings.__dict__, "COPY_AOI_IMAGES_OVERLAY", False)
 
     plf._copy_used_question_images(
-        source, dest, tmp_path / "sessions", Dcn("MultiplEYE_EN_UK_London_1_2025")
+        source,
+        dest,
+        tmp_path / "sessions",
+        Dcn("MultiplEYE_EN_UK_London_1_2025"),
+        version_suffix=None,
     )
 
     assert not (dest / "aoi_question_images_en_uk_1").exists()
