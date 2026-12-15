@@ -390,6 +390,51 @@ def _capture_overview_warning(message: str) -> None:
     logging._captured_warnings.append(message)  # type: ignore[attr-defined]
 
 
+def _stimulus_order_warning(
+    session_identifier: str,
+    stimulus_order_ids: list[int] | str,
+    completed_stimuli_ids: list[int] | str,
+) -> str | None:
+    """Return a warning when completed stimuli differ from the expected order.
+
+    A strict prefix of the expected order is treated as an interrupted session.
+    Any other difference is reported as a stimulus-order mismatch, because the
+    completed list does not follow the expected order.
+
+    Parameters
+    ----------
+    session_identifier : str
+        Session identifier used in the warning.
+    stimulus_order_ids : list[int] | str
+        Stimulus IDs in the expected order.
+    completed_stimuli_ids : list[int] | str
+        Stimulus IDs completed in the session.
+
+    Returns
+    -------
+    str | None
+        Warning message, or ``None`` when both lists match.
+    """
+    if stimulus_order_ids == completed_stimuli_ids:
+        return None
+
+    if (
+        len(completed_stimuli_ids) < len(stimulus_order_ids)
+        and stimulus_order_ids[: len(completed_stimuli_ids)] == completed_stimuli_ids
+    ):
+        return (
+            f"Session {session_identifier} completed only "
+            f"{len(completed_stimuli_ids)} of {len(stimulus_order_ids)} stimuli. "
+            "This may be an interrupted session; please verify against the "
+            "session documentation."
+        )
+
+    return (
+        f"Stimulus order and completed stimuli do not match for "
+        f"session {session_identifier}. Please check the files carefully."
+    )
+
+
 def _compute_session_completeness(data_collection) -> dict:
     """Compute session completeness stats grouped by participant base ID.
 
@@ -2275,18 +2320,15 @@ class MultipleyeDataCollection:
                 session_stimulus_dir
             )
 
-            if (
-                self.sessions[session].stimulus_order_ids
-                != self.sessions[session].completed_stimuli_ids
-            ) and p_id not in self.crashed_session_ids:
-                msg = (
-                    f"Stimulus order and completed stimuli do not match for "
-                    f"session {session}. Please check the files carefully."
+            if p_id not in self.crashed_session_ids:
+                warning = _stimulus_order_warning(
+                    session,
+                    self.sessions[session].stimulus_order_ids,
+                    self.sessions[session].completed_stimuli_ids,
                 )
-                self.logger.warning(msg)
-                if not hasattr(logging, "_captured_warnings"):
-                    logging._captured_warnings = []  # type: ignore
-                logging._captured_warnings.append(msg)  # type: ignore
+                if warning:
+                    self.logger.warning(warning)
+                    _capture_overview_warning(warning)
 
             self.sessions[session].stimuli = self._load_session_stimuli(
                 session_stimulus_dir,
@@ -2341,18 +2383,15 @@ class MultipleyeDataCollection:
                 session
             ].lab_config = self._lab_config_for_stimulus_dir(session_stimulus_dir)
 
-            if (
-                self.skipped_sessions[session].stimulus_order_ids
-                != self.skipped_sessions[session].completed_stimuli_ids
-            ) and p_id not in self.crashed_session_ids:
-                msg = (
-                    f"Stimulus order and completed stimuli do not match for "
-                    f"session {session}. Please check the files carefully."
+            if p_id not in self.crashed_session_ids:
+                warning = _stimulus_order_warning(
+                    session,
+                    self.skipped_sessions[session].stimulus_order_ids,
+                    self.skipped_sessions[session].completed_stimuli_ids,
                 )
-                self.logger.warning(msg)
-                if not hasattr(logging, "_captured_warnings"):
-                    logging._captured_warnings = []  # type: ignore
-                logging._captured_warnings.append(msg)  # type: ignore
+                if warning:
+                    self.logger.warning(warning)
+                    _capture_overview_warning(warning)
 
             self.skipped_sessions[session].stimuli = self._load_session_stimuli(
                 session_stimulus_dir,
