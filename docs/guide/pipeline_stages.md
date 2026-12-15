@@ -112,8 +112,8 @@ questions.
 
 This is all done by `prepare_session_level_information()` in
 `data_collection.multipleye_data_collection`. It also handles crashed sessions where a
-participant had to restart — it detects the restart flag and adjusts the stimulus order
-accordingly.
+participant had to restart: it detects the restart flag, keeps the full expected stimulus
+order, and validates the completed stimuli as an ordered subset.
 
 (preprocessing_step_4)=
 

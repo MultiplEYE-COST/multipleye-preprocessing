@@ -176,8 +176,11 @@ class Session:
     stimulus_folder_name: str = field(default="unknown", init=False)
     completed_stimuli_ids: list[int] | str = field(default="unknown", init=False)
     completed_stimuli_names: list[str] | str = field(default="unknown", init=False)
-    stimulus_order_ids: list[int] | str = field(default="unknown", init=False)
-    stimulus_order_ids_with_names: list[dict[str, object]] | str = field(
+    completed_stimuli_ids_with_names: list[dict[str, object]] | str = field(
+        default="unknown", init=False
+    )
+    expected_stimulus_order_ids: list[int] | str = field(default="unknown", init=False)
+    expected_stimulus_order_ids_with_names: list[dict[str, object]] | str = field(
         default="unknown", init=False
     )
     messages: pl.DataFrame | list[dict[str, str]] | str = field(
@@ -194,6 +197,7 @@ class Session:
 
     logfile: str = field(default="unknown", init=False)
     interrupted: bool | str = field(default="unknown", init=False)
+    completed_all_stimuli: bool | str = field(default="unknown", init=False)
     restarted_session_name: str = field(default="unknown", init=False)
     lab_config: LabConfig | str = field(default="unknown", init=False)
 
@@ -346,11 +350,18 @@ class Session:
             },
             "experiment_procedure": {
                 "stimulus_content_version": self.stimulus_content_version,
-                "stimulus_order_ids": self.stimulus_order_ids,
-                "stimulus_order_ids_with_names": self.stimulus_order_ids_with_names,
-                "num_completed_trials": len(self.stimulus_order_ids)
-                if isinstance(self.stimulus_order_ids, list)
+                "expected_stimulus_order_ids": self.expected_stimulus_order_ids,
+                "expected_stimulus_order_ids_with_names": (
+                    self.expected_stimulus_order_ids_with_names
+                ),
+                "completed_stimuli_ids": self.completed_stimuli_ids,
+                "completed_stimuli_ids_with_names": (
+                    self.completed_stimuli_ids_with_names
+                ),
+                "num_completed_trials": len(self.completed_stimuli_ids)
+                if isinstance(self.completed_stimuli_ids, list)
                 else None,
+                "completed_all_stimuli": self.completed_all_stimuli,
                 "was_session_interrupted": self.interrupted,
                 "restarted_session_name": self.restarted_session_name,
                 "obligatory_break_made": self.obligatory_break_made,
@@ -895,9 +906,24 @@ class Session:
             if reading is not None:
                 self.total_reading_time = reading
 
-        order_with_names = self._compute_stimulus_order_with_names()
-        if isinstance(order_with_names, list):
-            self.stimulus_order_ids_with_names = order_with_names
+        expected_with_names = self._compute_stimulus_ids_with_names(
+            self.expected_stimulus_order_ids
+        )
+        if isinstance(expected_with_names, list):
+            self.expected_stimulus_order_ids_with_names = expected_with_names
+
+        completed_with_names = self._compute_stimulus_ids_with_names(
+            self.completed_stimuli_ids
+        )
+        if isinstance(completed_with_names, list):
+            self.completed_stimuli_ids_with_names = completed_with_names
+
+        if isinstance(self.expected_stimulus_order_ids, list) and isinstance(
+            self.completed_stimuli_ids, list
+        ):
+            self.completed_all_stimuli = (
+                self.completed_stimuli_ids == self.expected_stimulus_order_ids
+            )
 
         mean_rt, sd_rt = self._compute_rt_per_stim()
         if mean_rt is not None:
@@ -927,17 +953,18 @@ class Session:
             return None
         return round(total_ms / 1000, 3)
 
-    def _compute_stimulus_order_with_names(
-        self,
+    def _compute_stimulus_ids_with_names(
+        self, stimulus_ids: list[int] | str
     ) -> list[dict[str, object]] | str:
-        """Return the stimulus order as a list of trial/stim-id/stim-name mappings.
+        """Return trial/stim-id/stim-name mappings for the given stimulus IDs.
 
-        Each entry maps the presented order to its trial, stimulus id, and
-        stimulus name. Returns ``"unknown"`` when the stimulus order or stimulus
-        metadata is not available.
+        Returns ``"unknown"`` when the IDs or stimulus metadata are not
+        available.
         """
-        if not isinstance(self.stimulus_order_ids, list) or not self.stimulus_order_ids:
+        if not isinstance(stimulus_ids, list):
             return "unknown"
+        if not stimulus_ids:
+            return []
         if not isinstance(self.stimuli, list):
             return "unknown"
 
@@ -945,14 +972,20 @@ class Session:
             getattr(s, "id", None): s for s in self.stimuli if hasattr(s, "id")
         }
         id_to_stim = {sid: s for sid, s in id_to_stim.items() if sid is not None}
+        id_to_name = {num: name for name, num in settings.STIMULUS_NAME_MAPPING.items()}
 
         result: list[dict[str, object]] = []
-        for stim_id in self.stimulus_order_ids:
+        for stim_id in stimulus_ids:
             entry: dict[str, object] = {"stimulus_id": stim_id}
             stim = id_to_stim.get(stim_id)
-            if stim is not None:
-                entry["stimulus_name"] = getattr(stim, "name", None)
-                entry["trial"] = getattr(stim, "trial_id", None)
+            name = getattr(stim, "name", None) if stim is not None else None
+            if name is None:
+                name = id_to_name.get(stim_id)
+            trial = getattr(stim, "trial_id", None) if stim is not None else None
+            if name is not None:
+                entry["stimulus_name"] = name
+            if trial is not None:
+                entry["trial"] = trial
             result.append(entry)
         return result
 

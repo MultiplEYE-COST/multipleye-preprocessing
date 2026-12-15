@@ -14,9 +14,11 @@ class MeridDataCollection(MultipleyeDataCollection):
         sid = Sid(session_identifier)
         p_id = sid.pid
         session_id = int(sid.session_id)
-        incomplete_order = []
+        completed_order = []
         if p_id in self.crashed_session_ids:
-            incomplete_order = self.sessions[session_identifier].completed_stimuli_ids
+            completed_order = self._completed_stimuli_ids_for_session(
+                session_identifier
+            )
 
         stim_order_version = self.stim_order_versions[
             self.stim_order_versions["participant_id"] == int(p_id)
@@ -54,30 +56,15 @@ class MeridDataCollection(MultipleyeDataCollection):
                 f"Please check the stimulus order versions file for duplicates."
             )
 
-        if incomplete_order:
-            stimulus_order_copy = stimulus_order.copy()
-            incom, comp = 0, 0
-            for _ in range(len(stimulus_order)):
-                if len(incomplete_order) == incom:
-                    return incomplete_order
-
-                if incomplete_order[incom] == stimulus_order_copy[comp]:
-                    incom += 1
-                    comp += 1
-                    continue
-
-                if incomplete_order[incom] != stimulus_order_copy[comp]:
-                    stimulus_order_copy.pop(incom)
-
-                if stimulus_order_copy == incomplete_order:
-                    return incomplete_order
-
-                if len(stimulus_order_copy) < len(incomplete_order):
-                    raise ValueError(
-                        "Crashed session stimulus order is not a subset of the stimuli order which was "
-                        "supposed to be completed."
-                    )
-            return incomplete_order
+        if (
+            isinstance(completed_order, list)
+            and completed_order
+            and not self._is_completed_order_subset(stimulus_order, completed_order)
+        ):
+            raise ValueError(
+                "Crashed session stimulus order is not a subset of the stimuli order which was "
+                "supposed to be completed."
+            )
 
         return stimulus_order
 
