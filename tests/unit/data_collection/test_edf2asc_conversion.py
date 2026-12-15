@@ -205,7 +205,8 @@ def test_convert_edf_to_asc_postfix_identifier(tmp_path, monkeypatch):
 def test_output_argument_stays_short_for_long_session_identifier(tmp_path, monkeypatch):
     """A long session identifier must not become a long edf2asc -p argument."""
     session_id = "031_KL_DK_1_ET1_start_after_trial_1"
-    monkeypatch.setitem(settings.__dict__, "OUTPUT_DIR", tmp_path / "out")
+    output_root = tmp_path / "out" / ("x" * 64)
+    monkeypatch.setitem(settings.__dict__, "OUTPUT_DIR", output_root)
     monkeypatch.setattr(settings, "ASC_FOLDER", Path("asc/"))
     monkeypatch.setattr(settings, "FORCE_RECONVERT_ASC", False)
     monkeypatch.setitem(settings.__dict__, "EDF2ASC_WORKERS", 1)
