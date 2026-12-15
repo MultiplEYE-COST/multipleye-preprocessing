@@ -475,18 +475,36 @@ FIELDS = (
         "procedure",
     ),
     _field(
-        "experiment_procedure.stimulus_order_ids",
-        "Stimulus order IDs",
-        "Numeric stimulus IDs in presentation order, including practice trials.",
+        "experiment_procedure.expected_stimulus_order_ids",
+        "Expected stimulus order IDs",
+        "Numeric stimulus IDs in the expected presentation order, including "
+        "practice trials. Independent of how many were completed.",
         "list[integer]",
         "experiment_procedure",
         "procedure",
     ),
     _field(
-        "experiment_procedure.stimulus_order_ids_with_names",
-        "Stimulus order with names",
-        "One entry per presented stimulus with stimulus ID, stimulus name and "
+        "experiment_procedure.expected_stimulus_order_ids_with_names",
+        "Expected stimulus order with names",
+        "One entry per expected stimulus with stimulus ID, stimulus name and "
         "trial label.",
+        "list[object]",
+        "experiment_procedure",
+        "procedure",
+    ),
+    _field(
+        "experiment_procedure.completed_stimuli_ids",
+        "Completed stimuli IDs",
+        "Numeric stimulus IDs completed in this recording, including practice trials.",
+        "list[integer]",
+        "experiment_procedure",
+        "procedure",
+    ),
+    _field(
+        "experiment_procedure.completed_stimuli_ids_with_names",
+        "Completed stimuli with names",
+        "One entry per completed stimulus in this recording with stimulus ID, "
+        "stimulus name and trial label.",
         "list[object]",
         "experiment_procedure",
         "procedure",
@@ -494,8 +512,16 @@ FIELDS = (
     _field(
         "experiment_procedure.num_completed_trials",
         "Completed trials",
-        "Number of entries in the stimulus order, including practice trials.",
+        "Number of completed stimuli in this recording, including practice trials.",
         "integer",
+        "experiment_procedure",
+        "procedure",
+    ),
+    _field(
+        "experiment_procedure.completed_all_stimuli",
+        "Completed all stimuli",
+        "Whether the completed stimuli exactly match the expected stimulus order.",
+        "boolean",
         "experiment_procedure",
         "procedure",
     ),
@@ -776,7 +802,7 @@ _AGGREGATION_OVERRIDES = {
         "aggregation_method": "count",
         "aggregation_input": "trial.trial_id",
         "aggregation_behavior": "recompute_from_filtered_rows",
-        "aggregation_notes": "Count experiment trials and exclude practice trials.",
+        "aggregation_notes": "Count completed stimuli in the session, including practice trials.",
     },
     "session.data_quality.session_total_data_loss_ratio": {
         "aggregation_base_level": "trial",

@@ -305,7 +305,7 @@ def test_reading_time_from_stimulus_start_end_ts() -> None:
     assert proc["total_reading_time_s"] == 5.0
 
 
-def test_stimulus_order_ids_with_names() -> None:
+def test_expected_stimulus_order_ids_with_names() -> None:
     from types import SimpleNamespace
 
     sess = _sess_with_validation_data()
@@ -314,26 +314,68 @@ def test_stimulus_order_ids_with_names() -> None:
         SimpleNamespace(id=2, name="Lit_Alchemist", trial_id="trial_2"),
         SimpleNamespace(id=3, name="Enc_WikiMoon", trial_id="trial_3"),
     ]
-    sess.stimulus_order_ids = [3, 1, 2]
+    sess.expected_stimulus_order_ids = [3, 1, 2]
 
     overview = sess.create_overview()
     proc = overview["experiment_procedure"]
 
-    assert proc["stimulus_order_ids_with_names"] == [
+    assert proc["expected_stimulus_order_ids_with_names"] == [
         {"stimulus_id": 3, "stimulus_name": "Enc_WikiMoon", "trial": "trial_3"},
         {"stimulus_id": 1, "stimulus_name": "Lit_MagicMountain", "trial": "trial_1"},
         {"stimulus_id": 2, "stimulus_name": "Lit_Alchemist", "trial": "trial_2"},
     ]
 
 
-def test_stimulus_order_ids_with_names_unknown_without_stimuli() -> None:
+def test_expected_stimulus_order_ids_with_names_unknown_without_stimuli() -> None:
     sess = _sess_with_validation_data()
-    sess.stimulus_order_ids = [1, 2, 3]
+    sess.expected_stimulus_order_ids = [1, 2, 3]
 
     overview = sess.create_overview()
     proc = overview["experiment_procedure"]
 
-    assert proc["stimulus_order_ids_with_names"] == "unknown"
+    assert proc["expected_stimulus_order_ids_with_names"] == "unknown"
+
+
+def test_completed_stimuli_fields_and_count() -> None:
+    from types import SimpleNamespace
+
+    sess = _sess_with_validation_data()
+    sess.stimuli = [
+        SimpleNamespace(id=1, name="Lit_MagicMountain", trial_id="trial_1"),
+        SimpleNamespace(id=2, name="Lit_Alchemist", trial_id="trial_2"),
+        SimpleNamespace(id=3, name="Enc_WikiMoon", trial_id="trial_3"),
+    ]
+    sess.expected_stimulus_order_ids = [3, 1, 2]
+    sess.completed_stimuli_ids = [3, 1]
+
+    overview = sess.create_overview()
+    proc = overview["experiment_procedure"]
+
+    assert proc["expected_stimulus_order_ids"] == [3, 1, 2]
+    assert proc["completed_stimuli_ids"] == [3, 1]
+    assert proc["num_completed_trials"] == 2
+    assert proc["completed_all_stimuli"] is False
+    assert proc["expected_stimulus_order_ids_with_names"] == [
+        {"stimulus_id": 3, "stimulus_name": "Enc_WikiMoon", "trial": "trial_3"},
+        {"stimulus_id": 1, "stimulus_name": "Lit_MagicMountain", "trial": "trial_1"},
+        {"stimulus_id": 2, "stimulus_name": "Lit_Alchemist", "trial": "trial_2"},
+    ]
+    assert proc["completed_stimuli_ids_with_names"] == [
+        {"stimulus_id": 3, "stimulus_name": "Enc_WikiMoon", "trial": "trial_3"},
+        {"stimulus_id": 1, "stimulus_name": "Lit_MagicMountain", "trial": "trial_1"},
+    ]
+
+
+def test_completed_all_stimuli_true() -> None:
+    sess = _sess_with_validation_data()
+    sess.expected_stimulus_order_ids = [1, 2, 3]
+    sess.completed_stimuli_ids = [1, 2, 3]
+
+    overview = sess.create_overview()
+    proc = overview["experiment_procedure"]
+
+    assert proc["num_completed_trials"] == 3
+    assert proc["completed_all_stimuli"] is True
 
 
 def test_mean_rt_per_stim_from_stimulus_start_end_ts() -> None:
