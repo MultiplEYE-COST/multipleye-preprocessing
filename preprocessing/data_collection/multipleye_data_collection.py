@@ -2834,6 +2834,16 @@ class MultipleyeDataCollection:
         # yet assigned to a participant, for example a pilot, unresolvable.
         return df
 
+    def _completed_stimuli_ids_for_session(
+        self, session_identifier: str
+    ) -> list[int] | str:
+        """Return completed stimulus IDs from either session mapping."""
+        if session_identifier in self.sessions:
+            return self.sessions[session_identifier].completed_stimuli_ids
+        if session_identifier in self.skipped_sessions:
+            return self.skipped_sessions[session_identifier].completed_stimuli_ids
+        return []
+
     @staticmethod
     def _is_completed_order_subset(
         expected_order: list[int], completed_order: list[int]
@@ -2867,14 +2877,9 @@ class MultipleyeDataCollection:
         # validated against the expected order below.
         completed_order = []
         if p_id in self.crashed_session_ids:
-            if asc_available:
-                completed_order = self.sessions[
-                    session_identifier
-                ].completed_stimuli_ids
-            else:
-                completed_order = self.skipped_sessions[
-                    session_identifier
-                ].completed_stimuli_ids
+            completed_order = self._completed_stimuli_ids_for_session(
+                session_identifier
+            )
 
         stim_order_versions = self._load_stim_order_versions(session_identifier)
 

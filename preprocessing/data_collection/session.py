@@ -961,8 +961,10 @@ class Session:
         Returns ``"unknown"`` when the IDs or stimulus metadata are not
         available.
         """
-        if not isinstance(stimulus_ids, list) or not stimulus_ids:
+        if not isinstance(stimulus_ids, list):
             return "unknown"
+        if not stimulus_ids:
+            return []
         if not isinstance(self.stimuli, list):
             return "unknown"
 
@@ -970,14 +972,20 @@ class Session:
             getattr(s, "id", None): s for s in self.stimuli if hasattr(s, "id")
         }
         id_to_stim = {sid: s for sid, s in id_to_stim.items() if sid is not None}
+        id_to_name = {num: name for name, num in settings.STIMULUS_NAME_MAPPING.items()}
 
         result: list[dict[str, object]] = []
         for stim_id in stimulus_ids:
             entry: dict[str, object] = {"stimulus_id": stim_id}
             stim = id_to_stim.get(stim_id)
-            if stim is not None:
-                entry["stimulus_name"] = getattr(stim, "name", None)
-                entry["trial"] = getattr(stim, "trial_id", None)
+            name = getattr(stim, "name", None) if stim is not None else None
+            if name is None:
+                name = id_to_name.get(stim_id)
+            trial = getattr(stim, "trial_id", None) if stim is not None else None
+            if name is not None:
+                entry["stimulus_name"] = name
+            if trial is not None:
+                entry["trial"] = trial
             result.append(entry)
         return result
 

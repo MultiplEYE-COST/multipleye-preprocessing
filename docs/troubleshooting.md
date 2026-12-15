@@ -568,9 +568,10 @@ loaded.
 
 :::{dropdown} ValueError: Crashed session stimulus order is not a subset of the stimuli order which was supposed to be completed.
 
-The session was marked as restarted or crashed, so the pipeline keeps only the completed stimuli.
-However, the completed stimuli do not fit into the stimulus order for the detected version. This
-means the completed list, the restart marker and the stimulus order table disagree.
+The session was marked as restarted or crashed. The pipeline keeps the full expected stimulus
+order and validates the completed stimuli against it as an ordered subset. The completed stimuli
+do not fit into that order for the detected version. This means the completed list, the restart
+marker and the stimulus order table disagree.
 
 **What to do:**
 

@@ -128,3 +128,17 @@ def test_merid_rejects_completed_order_outside_split() -> None:
 
     with pytest.raises(ValueError, match="not a subset"):
         collection._load_session_stimulus_order(session, 105)
+
+
+def test_merid_crashed_skipped_session_uses_skipped_completed_ids() -> None:
+    session = "001_EN_UK_1_ET1"
+    expected = [ORDER[0], *ORDER[2:7]]
+    collection = _merid_collection(session, completed_ids=[])
+    collection.sessions = {}
+    collection.skipped_sessions = {
+        session: SimpleNamespace(completed_stimuli_ids=expected[:3])
+    }
+
+    order = collection._load_session_stimulus_order(session, 105)
+
+    assert order == expected

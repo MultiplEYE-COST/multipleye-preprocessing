@@ -16,7 +16,9 @@ class MeridDataCollection(MultipleyeDataCollection):
         session_id = int(sid.session_id)
         completed_order = []
         if p_id in self.crashed_session_ids:
-            completed_order = self.sessions[session_identifier].completed_stimuli_ids
+            completed_order = self._completed_stimuli_ids_for_session(
+                session_identifier
+            )
 
         stim_order_version = self.stim_order_versions[
             self.stim_order_versions["participant_id"] == int(p_id)

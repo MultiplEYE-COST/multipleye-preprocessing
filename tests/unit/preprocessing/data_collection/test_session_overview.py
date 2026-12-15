@@ -378,6 +378,63 @@ def test_completed_all_stimuli_true() -> None:
     assert proc["completed_all_stimuli"] is True
 
 
+def test_expected_names_fill_uncompleted_stimuli_from_mapping() -> None:
+    from types import SimpleNamespace
+
+    sess = _sess_with_validation_data()
+    sess.stimuli = [SimpleNamespace(id=2, name="Ins_HumanRights", trial_id="trial_2")]
+    sess.expected_stimulus_order_ids = [1, 2, 3]
+    sess.completed_stimuli_ids = [2]
+
+    overview = sess.create_overview()
+    proc = overview["experiment_procedure"]
+
+    assert proc["expected_stimulus_order_ids_with_names"] == [
+        {"stimulus_id": 1, "stimulus_name": "PopSci_MultiplEYE"},
+        {
+            "stimulus_id": 2,
+            "stimulus_name": "Ins_HumanRights",
+            "trial": "trial_2",
+        },
+        {"stimulus_id": 3, "stimulus_name": "Ins_LearningMobility"},
+    ]
+    assert proc["completed_stimuli_ids_with_names"] == [
+        {
+            "stimulus_id": 2,
+            "stimulus_name": "Ins_HumanRights",
+            "trial": "trial_2",
+        }
+    ]
+    assert proc["completed_all_stimuli"] is False
+
+
+def test_empty_completed_stimuli_fields() -> None:
+    sess = _sess_with_validation_data()
+    sess.expected_stimulus_order_ids = [1, 2, 3]
+    sess.completed_stimuli_ids = []
+
+    overview = sess.create_overview()
+    proc = overview["experiment_procedure"]
+
+    assert proc["completed_stimuli_ids"] == []
+    assert proc["completed_stimuli_ids_with_names"] == []
+    assert proc["num_completed_trials"] == 0
+    assert proc["completed_all_stimuli"] is False
+
+
+def test_completed_fields_unknown_without_completed_list() -> None:
+    sess = _sess_with_validation_data()
+    sess.expected_stimulus_order_ids = [1, 2, 3]
+
+    overview = sess.create_overview()
+    proc = overview["experiment_procedure"]
+
+    assert proc["completed_stimuli_ids"] == "unknown"
+    assert proc["completed_stimuli_ids_with_names"] == "unknown"
+    assert proc["num_completed_trials"] is None
+    assert proc["completed_all_stimuli"] == "unknown"
+
+
 def test_mean_rt_per_stim_from_stimulus_start_end_ts() -> None:
     sess = _sess_with_validation_data()
     sess.stimulus_start_end_ts = [

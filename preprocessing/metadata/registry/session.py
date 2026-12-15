@@ -486,8 +486,8 @@ FIELDS = (
     _field(
         "experiment_procedure.expected_stimulus_order_ids_with_names",
         "Expected stimulus order with names",
-        "One entry per expected stimulus with stimulus ID, stimulus name and "
-        "trial label.",
+        "One entry per expected stimulus with stimulus ID and stimulus name; "
+        "trial label is included when available.",
         "list[object]",
         "experiment_procedure",
         "procedure",
