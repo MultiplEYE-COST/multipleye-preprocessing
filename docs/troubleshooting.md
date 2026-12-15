@@ -603,11 +603,31 @@ warning is intentionally prominent.
 
 :::
 
+:::{dropdown} Session [Session] completed only [N] of [M] stimuli. This may be an interrupted session. Please verify the completed stimuli against the session documentation.
+
+The completed stimuli are a clean prefix of the expected stimulus order, so the session stopped
+early. This is expected when a participant ended the session early, but it can also mean that
+trials are missing. A matching prefix confirms only the completed stimuli; it does not prove that
+the remaining expected order is correct.
+
+**What to do:**
+
+- **Check the session documentation:** Confirm that the session was intentionally stopped, note
+  the reason, and verify that the completed stimuli match what the documentation says was done.
+- **Check the logfiles and recording:** If the stop was not intentional, look for a crash,
+  transfer problem, or missing trials.
+- **Check the stimulus version warning:** If the pipeline also reports a stimulus order or version
+  mismatch, resolve that separately.
+- **Processing:** The pipeline uses the completed stimuli, so the session can still be processed
+  when the stop is expected.
+
+:::
+
 :::{dropdown} Stimulus order and completed stimuli do not match for session [Session]. Please check the files carefully.
 
-The stimulus order table and `completed_stimuli.csv` describe different trials. This can happen
-when the completed file was edited, when a crash was not marked as a restart, or when the wrong
-stimulus version is configured.
+The completed stimuli are not a clean prefix of the expected order; they differ in content or
+order from the stimulus order table. This can happen when the completed file was edited, when a
+crash was not marked as a restart, or when the wrong stimulus version is configured.
 
 **What to do:**
 
