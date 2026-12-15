@@ -1086,18 +1086,35 @@ class MultipleyeDataCollection:
                 tempfile.mkdtemp(prefix=".edf2asc-", dir=output_asc_folder)
             )
             try:
-                subprocess.run(
-                    ["edf2asc", "-y", "-c", "-p", str(staging_dir), str(edf_path)],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
+                # Keep the -p argument short: edf2asc 5.1.607.0 on Linux
+                # aborts on long output paths. Run inside the staging
+                # directory and pass a relative path.
+                cmd = [
+                    "edf2asc",
+                    "-y",
+                    "-c",
+                    "-p",
+                    ".",
+                    str(edf_path.resolve()),
+                ]
+                result = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
                     check=False,
+                    cwd=staging_dir,
                 )
 
                 produced_asc = staging_dir / f"{edf_path.stem}.asc"
-                if produced_asc.exists():
+                if result.returncode == 0 and produced_asc.exists():
                     os.replace(produced_asc, output_asc_path)
-                    return session_identifier, session, output_asc_path
-                return session_identifier, session, None
+                    return session_identifier, session, output_asc_path, None
+                error_detail = (
+                    f"rc={result.returncode}, cmd={cmd}, "
+                    f"stdout={(result.stdout or '').strip()[-1000:]!r}, "
+                    f"stderr={(result.stderr or '').strip()[-1000:]!r}"
+                )
+                return session_identifier, session, None, error_detail
             finally:
                 shutil.rmtree(staging_dir, ignore_errors=True)
 
@@ -1110,13 +1127,19 @@ class MultipleyeDataCollection:
                     total=len(futures),
                     desc="Converting EDF to ASC",
                 ):
-                    session_identifier, session, converted_asc_path = future.result()
+                    (
+                        session_identifier,
+                        session,
+                        converted_asc_path,
+                        error_detail,
+                    ) = future.result()
                     if converted_asc_path is not None:
                         session.asc_path = converted_asc_path
                         converted_sessions[session_identifier] = session
                     else:
                         self.logger.error(
-                            f"Failed to convert EDF to ASC for {session_identifier}. Only processing comprehension answers."
+                            f"Failed to convert EDF to ASC for {session_identifier}. "
+                            f"Only processing comprehension answers. {error_detail}"
                         )
                         self.skipped_sessions[session_identifier] = session
 
