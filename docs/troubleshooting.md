@@ -660,10 +660,11 @@ version from the ASC files, which may be incomplete or wrong.
 
 :::
 
-:::{dropdown} Session [Session] has been restarted. Only the completed stimuli will be considered.
+:::{dropdown} Session [Session] has been restarted. Only the completed stimuli will be processed.
 
-The `completed_stimuli.csv` file contains a restart marker. The pipeline keeps only the completed
-stimuli and ignores the aborted part. Related warnings say
+The `completed_stimuli.csv` file contains a restart marker. The pipeline keeps the full expected
+stimulus order in the metadata but processes only the completed stimuli and ignores the aborted
+part. Related warnings say
 `Session [Session] started after a trial.` and have the same effect.
 
 **What to do:**

@@ -2293,7 +2293,7 @@ class MultipleyeDataCollection:
             if "start_after_trial" in session and p_id not in self.crashed_session_ids:
                 self.crashed_session_ids.append(p_id)
                 self.logger.warning(
-                    f"Session {session} started after a trial. Only the completed stimuli will be considered."
+                    f"Session {session} started after a trial. Only the completed stimuli will be processed."
                 )
 
             self.sessions[session].stimulus_content_version = version_suffix_for_pid(
@@ -2356,7 +2356,7 @@ class MultipleyeDataCollection:
             if "start_after_trial" in session and p_id not in self.crashed_session_ids:
                 self.crashed_session_ids.append(p_id)
                 self.logger.warning(
-                    f"Session {session} started after a trial. Only the completed stimuli will be considered."
+                    f"Session {session} started after a trial. Only the completed stimuli will be processed."
                 )
 
             self.skipped_sessions[
@@ -2758,7 +2758,7 @@ class MultipleyeDataCollection:
             if p_id not in self.crashed_session_ids:
                 self.crashed_session_ids.append(p_id)
                 self.logger.warning(
-                    f"Session {session_identifier} has been restarted. Only the completed stimuli will be considered."
+                    f"Session {session_identifier} has been restarted. Only the completed stimuli will be processed."
                 )
             # delete the last row in the csv if it contains 'restart' in the completed column
             completed_stimuli = completed_stimuli[:-1]
