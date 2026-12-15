@@ -38,9 +38,11 @@ def _staging_leftovers() -> list[Path]:
     return list(out.glob("**/.edf2asc-*")) if out.exists() else []
 
 
-def _write_asc_for(cmd, content: str = "asc") -> None:
-    """Emulate `edf2asc -y -c -p <dir> <edf>` by writing into the -p directory."""
-    staging_dir = Path(cmd[cmd.index("-p") + 1])
+def _write_asc_for(cmd, kwargs, content: str = "asc") -> None:
+    """Emulate edf2asc by writing the ASC into the directory given by -p."""
+    output = Path(cmd[cmd.index("-p") + 1])
+    cwd = Path(kwargs.get("cwd") or ".")
+    staging_dir = output if output.is_absolute() else cwd / output
     edf = Path(cmd[-1])
     (staging_dir / f"{edf.stem}.asc").write_text(content)
 
@@ -74,7 +76,7 @@ def test_converts_sessions_in_parallel(tmp_path, monkeypatch):
         time.sleep(0.05)
         with lock:
             state["current"] -= 1
-        _write_asc_for(cmd)
+        _write_asc_for(cmd, kwargs)
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(
@@ -105,7 +107,7 @@ def test_failed_conversion_goes_to_skipped_sessions_and_leaves_nothing(
 
     def fake_run(cmd, **kwargs):
         if Path(cmd[-1]).stem == "ok":
-            _write_asc_for(cmd)
+            _write_asc_for(cmd, kwargs)
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(
