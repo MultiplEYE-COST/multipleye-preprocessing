@@ -425,8 +425,8 @@ def _stimulus_order_warning(
         return (
             f"Session {session_identifier} completed only "
             f"{len(completed_stimuli_ids)} of {len(stimulus_order_ids)} stimuli. "
-            "This may be an interrupted session; please verify against the "
-            "session documentation."
+            "This may be an interrupted session. Please verify the completed "
+            "stimuli against the session documentation."
         )
 
     return (

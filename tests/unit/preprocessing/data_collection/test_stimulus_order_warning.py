@@ -24,6 +24,7 @@ def test_strict_prefix_reports_interrupted_session() -> None:
     assert SESSION in warning
     assert "completed only 9 of 12 stimuli" in warning
     assert "interrupted" in warning
+    assert "verify the completed stimuli against the session documentation" in warning
     assert "do not match" not in warning
 
 
