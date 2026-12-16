@@ -109,9 +109,10 @@ Required metadata files:
 - `documentation/metadata_form.yaml` supplies the administrative, language and technical
   metadata written to the dataset overview. Required fields are
   `administrative.dataset_description`, `administrative.institution` and
-  `language_details.script_direction`. Add `language_details.language_code` (for example
-  `DE`); without it the PoTeC adapter logs a warning and falls back to `DE`.
-- `documentation/preflight_spec.yaml` is not used by the generic path.
+  `language_details.script_direction`. The PoTeC example also provides
+  `language_details.language_code: "DE"` and collection-site fields under
+  `administrative` (`country`, `city`, `lab_number`, `year`).
+- `documentation/preflight_spec.yaml` is not used by the generic path and can be removed.
 
 The run writes `preprocessed_data/PoTeC/` with dataset and session overviews, raw data,
 fixations, saccades, scanpaths, reading measures, participants and items tables, and the
