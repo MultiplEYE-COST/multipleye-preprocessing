@@ -285,11 +285,15 @@ def test_run_preprocessing_dispatches_potec(
         ),
         encoding="utf-8",
     )
+    settings_state = settings.__dict__.copy()
     monkeypatch.setitem(settings.__dict__, "DATASET_DIR", root)
     monkeypatch.setitem(settings.__dict__, "OUTPUT_DIR", output_dir)
     monkeypatch.setattr(settings, "RUN_FIXATION_CORRECTION", False)
-
-    run_preprocessing(str(config_path))
+    try:
+        run_preprocessing(str(config_path))
+    finally:
+        settings.__dict__.clear()
+        settings.__dict__.update(settings_state)
 
     assert (output_dir / "PoTeC_overview.yaml").exists()
     assert (output_dir / "codebook" / "availability.csv").exists()
