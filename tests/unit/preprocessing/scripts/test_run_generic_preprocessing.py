@@ -15,6 +15,7 @@ from preprocessing.scripts.run_generic_preprocessing import (
     _collection_class,
     run_generic_preprocessing,
 )
+from preprocessing.scripts.run_preprocessing import run_preprocessing
 
 
 def _write_runnable_potec_dataset(root: Path) -> Path:
@@ -99,6 +100,13 @@ def _write_runnable_potec_dataset(root: Path) -> Path:
         "0 RECTANGLE\t2\t115\t21\t169\t99\tdas\n",
         encoding="utf-8",
     )
+
+    participants = root / "participants"
+    participants.mkdir(parents=True, exist_ok=True)
+    (participants / "participant_data.tsv").write_text(
+        "reader_id\tage\tgender\tglasses\talcohol\n0\t26\tfemale\tyes\tno\n",
+        encoding="utf-8",
+    )
     return root
 
 
@@ -161,6 +169,85 @@ def test_generic_runner_writes_potec_outputs(
     assert "FFD" in reading_measures.columns
     assert collection.sessions["reader0"].reading_measures is True
 
+    dataset_overview = yaml.safe_load(
+        (generic_settings / "PoTeC_overview.yaml").read_text(encoding="utf-8")
+    )
+    assert dataset_overview["administrative"]["title"] == "PoTeC"
+    assert dataset_overview["administrative"]["tested_language"] == "DE"
+    assert dataset_overview["data_availability"]["raw_data_available"] is True
+    assert dataset_overview["data_availability"]["reading_measures_available"] is True
+    assert dataset_overview["technical_setup"]["sampling_frequency_hz"] == 1000
+
+    session_overview = yaml.safe_load(
+        (
+            generic_settings / "metadata" / session_dir / "reader0_overview.yaml"
+        ).read_text(encoding="utf-8")
+    )
+    assert session_overview["administrative"]["session_identifier"] == "reader0"
+    assert session_overview["data_quality"]["session_total_data_loss_ratio"] == 0.0
+    assert session_overview["trials"] == [
+        {
+            "trial_id": "b0",
+            "trial_number": 1,
+            "stimulus_id": "b0",
+            "stimulus_name": "b0",
+            "text_id": "b0",
+            "is_practice": False,
+            "data_loss_ratio": 0.0,
+        }
+    ]
+    assert session_overview["data_formats"]["reading_measures"] is True
+
+    participants_yaml = yaml.safe_load(
+        (generic_settings / "metadata" / "participants.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert participants_yaml["participants"] == [
+        {
+            "participant_id": "0",
+            "source_pids": ["0"],
+            "session_ids": ["reader0"],
+            "pq_gender": "female",
+            "pq_age": 26,
+            "pq_eyewear": "yes",
+            "pq_alcohol_yesterday": "no",
+        }
+    ]
+
+    items_yaml = yaml.safe_load(
+        (generic_settings / "metadata" / "items.yaml").read_text(encoding="utf-8")
+    )
+    item = items_yaml["items"][0]
+    assert item["text_id"] == "b0"
+    assert item["stimulus_id"] == "b0"
+    assert item["num_words"] == 2
+    assert item["num_chars"] == 5
+    assert item["num_screens"] == 1
+    assert item["num_participants"] == 1
+    assert item["num_trials"] == 1
+
+    availability = pl.read_csv(
+        generic_settings / "codebook" / "availability.csv",
+        schema_overrides={"available": pl.Utf8},
+    )
+    by_id = {row["variable_id"]: row for row in availability.to_dicts()}
+    assert by_id["trial.trial_id"]["available"] == "true"
+    assert by_id["item.text_id"]["available"] == "true"
+    assert by_id["participant.pq_gender"]["available"] == "true"
+    assert by_id["trial.answers.question_id"]["available"] == "false"
+    assert by_id["trial.answers.question_id"]["reason"] == "missing_source"
+    assert (
+        by_id["session.comprehension.avg_comprehension_score"]["available"] == "false"
+    )
+    assert (
+        by_id["session.comprehension.avg_comprehension_score"]["reason"]
+        == "missing_source"
+    )
+    assert (
+        generic_settings / "codebook" / "generated" / "codebook_bundle.zip"
+    ).exists()
+
 
 def test_generic_runner_skips_reading_measures_when_disabled(
     tmp_path: Path,
@@ -179,3 +266,31 @@ def test_generic_runner_skips_reading_measures_when_disabled(
 
     assert collection.sessions["reader0"].reading_measures is False
     assert not list((generic_settings / "reading_measures").glob("**/*.csv"))
+
+
+def test_run_preprocessing_dispatches_potec(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = _write_runnable_potec_dataset(tmp_path / "PoTeC")
+    output_dir = tmp_path / "out"
+    config_path = tmp_path / "potec_settings.yaml"
+    config_path.write_text(
+        yaml.safe_dump(
+            {
+                "data_collection_name": "PoTeC",
+                "experiment_type": "PoTeC",
+                "run_fixation_correction": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setitem(settings.__dict__, "DATASET_DIR", root)
+    monkeypatch.setitem(settings.__dict__, "OUTPUT_DIR", output_dir)
+    monkeypatch.setattr(settings, "RUN_FIXATION_CORRECTION", False)
+
+    run_preprocessing(str(config_path))
+
+    assert (output_dir / "PoTeC_overview.yaml").exists()
+    assert (output_dir / "codebook" / "availability.csv").exists()
+    assert (output_dir / "raw_data" / "reader0").exists()

@@ -15,6 +15,7 @@ from preprocessing import settings
 from preprocessing.data_collection.generic_data_collection import (
     GenericDataCollection,
 )
+from preprocessing.data_collection.generic_outputs import write_generic_outputs
 from preprocessing.data_collection.potec_data_collection import PoTeCDataCollection
 from preprocessing.metrics.data_loss import compute_data_loss
 from preprocessing.utils.column_nesting import unnest_if_nested
@@ -212,4 +213,5 @@ def run_generic_preprocessing(
         pbar.set_description(f"Preprocessing session {session.sid}:")
         _process_session(data_collection, session, logger)
 
+    write_generic_outputs(data_collection)
     return data_collection
