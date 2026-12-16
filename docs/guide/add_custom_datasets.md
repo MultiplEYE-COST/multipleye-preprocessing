@@ -1,15 +1,73 @@
 (custom_datasets_guide)=
 
-# Datasets other than MultiplEYE and MeRID
+# Adding a dataset with GenericDataCollection
 
-The pipeline has a minimal generic path for datasets supplied as parsed CSV/TSV samples.
-PoTeC is the first supported dataset. The generic path does not perform EDF/ASC
-conversion, preflight checks, questionnaire processing, psychometric tests, sanity checks
-or MultiplEYE stimulus-version handling.
+Datasets other than MultiplEYE and MeRID are connected with a small Python subclass of
+`GenericDataCollection(ABC)`. The subclass provides normalized inputs; the shared generic
+runner does the preprocessing and writes the same overview, codebook, participant and item
+outputs as the MultiplEYE path.
 
-## PoTeC
+PoTeC is the worked example of this interface. Its adapter,
+`PoTeCDataCollection`, shows the minimal implementation needed to connect a dataset with
+parsed CSV/TSV samples and word-level AOIs.
 
-Place the dataset in `data/PoTeC/` and set the preprocessing config to:
+The generic path does not perform EDF/ASC conversion, preflight checks, questionnaire
+processing, psychometric tests, sanity checks or MultiplEYE stimulus-version handling.
+
+## The `GenericDataCollection` contract
+
+A subclass implements two required hooks:
+
+- `discover_sessions() -> list[SessionSpec]`: find the recording files, group them into
+  sessions and assign each recording a `SessionSpec` plus `RecordingSpec` entries with
+  `path`, `trial_id`, `stimulus_id` and `stimulus_name`.
+- `load_aois(stimulus_id: str) -> pl.DataFrame`: return normalized AOIs for one stimulus.
+
+Normalized AOI columns are:
+
+```text
+char_idx, char, top_left_x, top_left_y, width, height,
+char_idx_in_line, line_idx, page,
+unit_of_analysis, unit_of_analysis_idx, unit_of_analysis_idx_in_line
+```
+
+Common CSV/TSV layout differences are set as class attributes:
+
+```python
+time_column = "time"
+time_unit = "ms"
+pixel_columns = ["x", "y"]
+pupil_column = "pupil"          # optional
+page_label = "page_1"
+read_csv_kwargs = {"separator": "\t"}
+```
+
+Optional hooks let a subclass connect more information when it exists:
+
+- `load_participant_metadata()` returns participant metadata keyed by participant ID.
+- `load_item_metadata()` returns item metadata keyed by stimulus ID.
+- `load_metadata_form()` and `load_lab_configuration()` override the default
+  `documentation/metadata_form.yaml` and `documentation/lab_config.yaml` loading.
+- `load_session_gaze(session)` overrides CSV gaze loading when custom loading is needed.
+
+The base class then provides session construction, CSV gaze loading and the shared
+preprocessing stages. Fields not emitted by the generic path are marked unavailable in
+the codebook `availability.csv` instead of being guessed.
+
+## Example implementation: PoTeC
+
+`PoTeCDataCollection` shows the complete minimal wiring:
+
+- Class attributes select the PoTeC CSV dialect: tab-separated, `time` in milliseconds,
+  pixel columns `["x", "y"]`, and `pupil_diameter` as the pupil column.
+- `discover_sessions` finds `reader{reader_id}_{text_id}_raw_data.tsv` files under
+  `raw_data/` or `eye-tracking-sessions/`, groups them by reader and uses the reader as
+  session and participant, and the text as trial and stimulus.
+- `load_aois` reads `stimuli/word_aoi_texts/word_aoi_{text_id}.tsv` and converts
+  `start_x`, `start_y`, `end_x`, `end_y`, `word` into the normalized AOI schema.
+- `load_participant_metadata` optionally reads `participants/participant_data.tsv`.
+
+Run it with a normal preprocessing config:
 
 ```yaml
 data_collection_name: "PoTeC"
@@ -17,10 +75,11 @@ experiment_type: "PoTeC"
 run_fixation_correction: false
 ```
 
-PoTeC has no MultiplEYE final fixation dot, so either set `run_fixation_correction: false`
-or let the generic runner skip correction with a warning.
+```bash
+uv run python -m preprocessing.scripts.run_preprocessing --config_path potec_settings.yaml
+```
 
-Expected input layout:
+Example input layout:
 
 ```text
 data/PoTeC/
@@ -38,16 +97,11 @@ data/PoTeC/
     └── participant_data.tsv
 ```
 
-Recordings are one tab-separated file per reader and text, named
-`reader{reader_id}_{text_id}_raw_data.tsv`, with columns `time`, `x`, `y` and
-`pupil_diameter`. One reader is one session and one text is one trial. The reader ID is
-the participant ID.
+Recordings are one tab-separated file per reader and text. The real PoTeC files have
+columns `time`, `x`, `y` and `pupil_diameter`. Word AOIs come from the PoTeC GitHub
+repository. Character-level `.ias` AOIs are not supported by this POC.
 
-Word AOIs come from the PoTeC GitHub repository
-(`stimuli/word_aoi_texts/word_aoi_{text_id}.tsv`) with columns `start_x`, `start_y`,
-`end_x`, `end_y` and `word`. Character-level `.ias` AOIs are not supported by this POC.
-
-Metadata is required:
+Required metadata files:
 
 - `documentation/lab_config.yaml` supplies the eye tracker, sampling rate, screen
   resolution and size, distance, and optional image geometry. Its required fields match
@@ -59,20 +113,13 @@ Metadata is required:
   `DE`); without it the PoTeC adapter logs a warning and falls back to `DE`.
 - `documentation/preflight_spec.yaml` is not used by the generic path.
 
-Run the pipeline with the normal entry point:
-
-```bash
-uv run python -m preprocessing.scripts.run_preprocessing --config_path potec_settings.yaml
-```
-
-Outputs are written to `preprocessed_data/PoTeC/` in the same shape as MultiplEYE:
-dataset and session overview YAML files, raw data, fixations, saccades, scanpaths,
-reading measures, participants and items tables, and the codebook package with
-`availability.csv`.
+The run writes `preprocessed_data/PoTeC/` with dataset and session overviews, raw data,
+fixations, saccades, scanpaths, reading measures, participants and items tables, and the
+codebook package with `availability.csv`.
 
 ## Connecting another dataset
 
-A dataset class subclasses `GenericDataCollection` and implements two required hooks:
+Create a subclass with the same two required hooks:
 
 ```python
 from pathlib import Path
@@ -97,7 +144,6 @@ class MyDatasetDataCollection(GenericDataCollection):
     read_csv_kwargs = {"separator": "\t"}
 
     def discover_sessions(self) -> list[SessionSpec]:
-        # Find recordings, group them into sessions and assign trial/stimulus ids.
         return [
             SessionSpec(
                 session_identifier="subject1",
@@ -114,23 +160,10 @@ class MyDatasetDataCollection(GenericDataCollection):
         ]
 
     def load_aois(self, stimulus_id: str) -> pl.DataFrame:
-        # Return normalized AOIs with:
-        # char_idx, char, top_left_x, top_left_y, width, height,
-        # char_idx_in_line, line_idx, page, unit_of_analysis,
-        # unit_of_analysis_idx, unit_of_analysis_idx_in_line.
+        # Return the normalized AOI columns listed above.
         ...
 ```
 
-Optional hooks let a class connect extra data where it exists:
-
-- `load_participant_metadata()` returns participant metadata keyed by participant ID.
-- `load_item_metadata()` returns item metadata keyed by stimulus ID.
-- `load_metadata_form()` and `load_lab_configuration()` override the default
-  `documentation/lab_config.yaml` and `documentation/metadata_form.yaml` loading.
-- `load_session_gaze(session)` overrides CSV gaze loading when a dataset needs different
-  logic.
-
-The shared runner then loads samples, computes data loss, detects fixations and saccades,
-maps AOIs, writes scanpaths and reading measures, and writes the generic overview,
-participant/item and codebook outputs. Fields not emitted by the generic path are marked
-unavailable in `availability.csv` instead of being filled with guessed values.
+For CLI use, add the class to the generic experiment-type registry in
+`preprocessing/scripts/run_generic_preprocessing.py`. For scripted use, create the
+collection and pass it directly to `run_generic_preprocessing(collection)`.
