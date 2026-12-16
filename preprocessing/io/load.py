@@ -3,6 +3,7 @@
 import json
 import logging
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
@@ -14,6 +15,7 @@ from pymovements.events import Events
 from ..config import settings
 from ..data_collection.stimulus import LabConfig
 from ..models.sid import Sid
+from ..utils.column_nesting import unnest_frame_if_nested
 from .validation import validate_asc_parsing
 
 
@@ -335,6 +337,110 @@ def load_gaze_data(
     )
 
     return gaze
+
+
+def load_gaze_data_from_csv(
+    recordings: list[tuple[Path, str, str]],
+    lab_config: LabConfig,
+    session_id: str,
+    *,
+    time_column: str = "time",
+    time_unit: str = "ms",
+    pixel_columns: list[str] | None = None,
+    read_csv_kwargs: dict | None = None,
+    pupil_column: str | None = None,
+    trial_columns: list[str] | None = None,
+    page: str = "page_1",
+) -> pm.Gaze:
+    """Load sample gaze data from one or more already parsed CSV/TSV files.
+
+    Each recording file represents one trial. Trial and stimulus identifiers
+    are added as columns so the rest of the pipeline can group samples and map
+    AOIs.
+
+    Parameters
+    ----------
+    recordings : list of tuple[Path, str, str]
+        Recording files as ``(path, trial_id, stimulus_id)`` tuples.
+    lab_config : LabConfig
+        Lab setup used to build the pymovements experiment definition.
+    session_id : str
+        Session identifier used in metadata.
+    time_column, time_unit : str
+        Timestamp column and its unit passed to pymovements CSV loading.
+    pixel_columns : list of str, optional
+        Pixel coordinate columns. Defaults to ``["x", "y"]``.
+    read_csv_kwargs : dict, optional
+        Keyword arguments forwarded to pymovements' CSV reader.
+    pupil_column : str, optional
+        Name of the pupil column to normalize to ``pupil``.
+    trial_columns : list of str, optional
+        Columns defining a trial. Defaults to ``settings.TRIAL_COLS``.
+    page : str
+        Page label added when the recording files do not carry one.
+
+    Returns
+    -------
+    pm.Gaze
+        Gaze object with normalized sample columns.
+    """
+    if not recordings:
+        raise ValueError(f"No recording files provided for session {session_id}.")
+
+    experiment = pm.Experiment(
+        screen_width_px=lab_config.image_resolution[0],
+        screen_height_px=lab_config.image_resolution[1],
+        screen_width_cm=lab_config.image_size_cm[0],
+        screen_height_cm=lab_config.image_size_cm[1],
+        distance_cm=lab_config.screen_distance_cm,
+        sampling_rate=lab_config.sampling_frequency_hz,
+    )
+
+    frames: list[pl.DataFrame] = []
+    for path, trial_id, stimulus_id in recordings:
+        gaze_file = pm.gaze.from_csv(
+            path,
+            experiment=experiment,
+            time_column=time_column,
+            time_unit=time_unit,
+            pixel_columns=pixel_columns or ["x", "y"],
+            read_csv_kwargs=read_csv_kwargs or {},
+        )
+        samples = unnest_frame_if_nested(gaze_file.samples, ["pixel"])
+        samples = samples.with_columns(
+            pl.lit(str(trial_id)).alias("trial"),
+            pl.lit(str(stimulus_id)).alias("stimulus"),
+            pl.lit(str(page)).alias("page"),
+        )
+        if "pupil" not in samples.columns:
+            if pupil_column and pupil_column in samples.columns:
+                samples = samples.with_columns(
+                    pl.col(pupil_column).alias("pupil"),
+                )
+            elif "pupil_diameter" in samples.columns:
+                samples = samples.with_columns(
+                    pl.col("pupil_diameter").alias("pupil"),
+                )
+            else:
+                samples = samples.with_columns(
+                    pl.lit(None, dtype=pl.Float64).alias("pupil"),
+                )
+        frames.append(samples)
+
+    combined = pl.concat(frames, how="diagonal_relaxed")
+    resolved_trial_columns = trial_columns or settings.TRIAL_COLS
+    metadata = {
+        "session": str(session_id),
+        "datetime": datetime.now(tz=UTC).isoformat(),
+    }
+
+    return pm.Gaze(
+        samples=combined,
+        trial_columns=resolved_trial_columns,
+        pixel_columns=["pixel_x", "pixel_y"],
+        experiment=experiment,
+        metadata=metadata,
+    )
 
 
 def load_trial_level_raw_data(

@@ -2,11 +2,69 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-__all__ = ["Sid"]
+__all__ = ["GenericSid", "Sid"]
+
+
+class _OutputPathsMixin:
+    """Output directory properties shared by session identifiers."""
+
+    @property
+    def raw_data_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.RAW_DATA_FOLDER / str(self)
+
+    @property
+    def fixations_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.FIXATIONS_FOLDER / str(self)
+
+    @property
+    def fixations_uncorrected_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.FIXATIONS_UNCORRECTED_FOLDER / str(self)
+
+    @property
+    def saccades_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.SACCADES_FOLDER / str(self)
+
+    @property
+    def scanpaths_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.SCANPATHS_FOLDER / str(self)
+
+    @property
+    def reading_measures_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.READING_MEASURES_FOLDER / str(self)
+
+    @property
+    def metadata_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.METADATA_FOLDER / str(self)
+
+    @property
+    def answers_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.ANSWERS_FOLDER / str(self)
+
+    @property
+    def psychometric_tests_dir(self) -> Path:
+        from ..config import settings as _settings
+
+        return _settings.OUTPUT_DIR / _settings.PSYCHOMETRIC_TESTS_FOLDER / str(self)
 
 
 @dataclass
-class Sid:
+class Sid(_OutputPathsMixin):
     pid: str = field(init=False)
     lang: str = field(init=False)
     country: str = field(init=False)
@@ -112,60 +170,6 @@ class Sid:
         """Returns the SID string without the restart postfix."""
         return f"{self.pid}_{self.lang}_{self.country}_{self.lab}_{self.session}"
 
-    @property
-    def raw_data_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.RAW_DATA_FOLDER / str(self)
-
-    @property
-    def fixations_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.FIXATIONS_FOLDER / str(self)
-
-    @property
-    def fixations_uncorrected_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.FIXATIONS_UNCORRECTED_FOLDER / str(self)
-
-    @property
-    def saccades_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.SACCADES_FOLDER / str(self)
-
-    @property
-    def scanpaths_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.SCANPATHS_FOLDER / str(self)
-
-    @property
-    def reading_measures_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.READING_MEASURES_FOLDER / str(self)
-
-    @property
-    def metadata_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.METADATA_FOLDER / str(self)
-
-    @property
-    def answers_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.ANSWERS_FOLDER / str(self)
-
-    @property
-    def psychometric_tests_dir(self) -> Path:
-        from ..config import settings as _settings
-
-        return _settings.OUTPUT_DIR / _settings.PSYCHOMETRIC_TESTS_FOLDER / str(self)
-
     def __str__(self) -> str:
         base = self.id_no_postfix
         if self.postfix:
@@ -215,3 +219,37 @@ class Sid:
             return s
 
         return normalize_session(self.session) == normalize_session(other.session)
+
+
+@dataclass(frozen=True)
+class GenericSid(_OutputPathsMixin):
+    """Session identifier for datasets without MultiplEYE session IDs.
+
+    Parameters
+    ----------
+    identifier : str
+        Session identifier used for output folder and file names.
+    participant_id : str
+        Participant identifier the session belongs to.
+    """
+
+    identifier: str
+    participant_id: str
+
+    @property
+    def pid(self) -> str:
+        """Return the participant identifier."""
+        return self.participant_id
+
+    @property
+    def base_id(self) -> str:
+        """Return the participant identifier used as the group key."""
+        return self.participant_id
+
+    @property
+    def id_no_postfix(self) -> str:
+        """Return the session identifier without postfix."""
+        return self.identifier
+
+    def __str__(self) -> str:
+        return self.identifier

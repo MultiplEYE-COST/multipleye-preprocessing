@@ -11,7 +11,7 @@ from ..answers.parser import parse_question_order
 from ..config import settings
 from ..data_collection.stimulus import LabConfig, Stimulus
 from ..data_collection.trial import Trial, TrialAnswer
-from ..models import Sid
+from ..models import GenericSid, Sid
 from ..utils.durations import durations_to_ms
 from ..utils.eye_tracker import normalize_eye_tracker_name
 from ..utils.logging import get_logger
@@ -262,6 +262,9 @@ class Session:
     # per-trial metrics
     trials: list[Trial] | str = field(default="unknown", init=False)
 
+    # optional explicit session identifier (for generic datasets)
+    session_key: Any = field(default=None, repr=False, compare=False)
+
     # tested language, used to build item text identifiers
     tested_language: str = field(default="unknown", init=True)
 
@@ -282,7 +285,9 @@ class Session:
         self.validations = durations_to_ms(getattr(gaze, "validations", None))
 
     @property
-    def sid(self) -> "Sid":
+    def sid(self) -> Sid | GenericSid:
+        if self.session_key is not None:
+            return self.session_key
         return Sid(self.session_identifier)
 
     def create_overview(self, experimenter_doc: ExperimenterDoc | None = None) -> dict:
