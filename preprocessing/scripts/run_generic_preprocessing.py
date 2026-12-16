@@ -40,6 +40,51 @@ def _collection_class(experiment_type: str | None) -> type[GenericDataCollection
     return registry[normalized]
 
 
+def _weighted_data_loss_ratio(
+    per_trial: pl.DataFrame | None,
+    samples: pl.DataFrame,
+) -> float | None:
+    """Return a sample-weighted session loss ratio over per-trial ratios.
+
+    Generic recordings can be split into multiple files per session with gaps
+    between their timestamps. The session ratio must therefore not be derived
+    from the global time span of all samples; that would count gaps between
+    files as data loss. Weight each trial ratio by its sample count instead.
+    """
+    if not isinstance(per_trial, pl.DataFrame) or per_trial.is_empty():
+        return None
+    required = {"trial", "stimulus", "data_loss_ratio"}
+    if not required.issubset(per_trial.columns):
+        return None
+
+    counts = (
+        samples.group_by(["trial", "stimulus"])
+        .len()
+        .with_columns(
+            pl.col("trial").cast(pl.Utf8),
+            pl.col("stimulus").cast(pl.Utf8),
+        )
+    )
+    trial_loss = per_trial.select(
+        "trial",
+        "stimulus",
+        "data_loss_ratio",
+    ).with_columns(
+        pl.col("trial").cast(pl.Utf8),
+        pl.col("stimulus").cast(pl.Utf8),
+    )
+    merged = trial_loss.join(counts, on=["trial", "stimulus"], how="inner")
+    total_samples = merged.select(pl.col("len").sum()).item()
+    if not total_samples:
+        return None
+    weighted = merged.select(
+        (pl.col("data_loss_ratio") * pl.col("len")).sum() / pl.col("len").sum()
+    ).item()
+    if weighted is None:
+        return None
+    return round(float(weighted), 3)
+
+
 def _fixation_correction_enabled(lab_config: object) -> bool:
     """Return whether correction is enabled and has dot geometry available."""
     if not settings.RUN_FIXATION_CORRECTION:
@@ -80,6 +125,12 @@ def _process_session(
         page_columns=list(gaze.trial_columns),
         trial_columns=["trial", "stimulus"],
     )
+    weighted_loss = _weighted_data_loss_ratio(
+        gaze._per_trial_data_loss,
+        gaze.samples,
+    )
+    if weighted_loss is not None:
+        gaze._measure_total_data_loss_ratio = weighted_loss
 
     logger.info("Saving session metadata for %s", session.sid)
     preprocessing.save_session_metadata(session.sid, gaze)

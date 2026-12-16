@@ -13,6 +13,7 @@ from preprocessing.config import settings
 from preprocessing.data_collection import PoTeCDataCollection
 from preprocessing.scripts.run_generic_preprocessing import (
     _collection_class,
+    _weighted_data_loss_ratio,
     run_generic_preprocessing,
 )
 from preprocessing.scripts.run_preprocessing import run_preprocessing
@@ -298,3 +299,23 @@ def test_run_preprocessing_dispatches_potec(
     assert (output_dir / "PoTeC_overview.yaml").exists()
     assert (output_dir / "codebook" / "availability.csv").exists()
     assert (output_dir / "raw_data" / "reader0").exists()
+
+
+def test_weighted_data_loss_ratio_ignores_inter_file_gaps() -> None:
+    per_trial = pl.DataFrame(
+        {
+            "trial": ["b0", "b1"],
+            "stimulus": ["b0", "b1"],
+            "data_loss_ratio": [0.0, 0.5],
+        }
+    )
+    samples = pl.DataFrame(
+        {
+            "trial": ["b0"] * 3 + ["b1"],
+            "stimulus": ["b0"] * 3 + ["b1"],
+        }
+    )
+
+    assert _weighted_data_loss_ratio(per_trial, samples) == 0.125
+    assert _weighted_data_loss_ratio(None, samples) is None
+    assert _weighted_data_loss_ratio(per_trial.head(0), samples) is None
