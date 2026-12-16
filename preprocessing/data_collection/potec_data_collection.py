@@ -153,7 +153,7 @@ class PoTeCDataCollection(GenericDataCollection):
             + "."
         )
 
-    def _load_aois(self, stimulus_id: str) -> pl.DataFrame:
+    def load_aois(self, stimulus_id: str) -> pl.DataFrame:
         path = self._find_aoi_file(stimulus_id)
         separator = "\t" if path.suffix.lower() == ".tsv" else ","
         df = pl.read_csv(path, separator=separator)
@@ -241,7 +241,7 @@ class PoTeCDataCollection(GenericDataCollection):
             "unit_of_analysis_idx_in_line",
         )
 
-    def _load_participant_metadata(self) -> dict[str, dict[str, Any]]:
+    def load_participant_metadata(self) -> dict[str, dict[str, Any]]:
         path = self.data_root / "participants" / "participant_data.tsv"
         if not path.exists():
             return {}

@@ -97,6 +97,12 @@ def run_preprocessing(config_path: str | None = None):
 
     settings.copy_config_to(settings.OUTPUT_DIR)
 
+    if str(settings.EXPERIMENT_TYPE or "").strip().lower() == "potec":
+        from .run_generic_preprocessing import run_generic_preprocessing
+
+        run_generic_preprocessing()
+        return
+
     data_collection_name = settings.DATA_COLLECTION_NAME
 
     logger.info(

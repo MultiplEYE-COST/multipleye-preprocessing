@@ -1,6 +1,7 @@
 """Functions for saving data."""
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
@@ -217,7 +218,12 @@ def save_session_metadata(sid: Sid, gaze: pm.Gaze) -> None:
     metadata_directory.mkdir(parents=True, exist_ok=True)
 
     metadata = gaze._metadata
-    metadata["datetime"] = str(metadata["datetime"])
+    if metadata is None:
+        metadata = {}
+        gaze._metadata = metadata
+    metadata["datetime"] = str(
+        metadata.get("datetime") or datetime.now(tz=UTC).isoformat()
+    )
 
     # remove validations and calibrations because they are already saved in separate files
     metadata.pop("calibrations", None)
@@ -234,15 +240,15 @@ def save_session_metadata(sid: Sid, gaze: pm.Gaze) -> None:
         save_validations=False,
     )
 
-    # both are dfs
-    validations = durations_to_ms(gaze.validations)
-    calibrations = durations_to_ms(gaze.calibrations)
+    if gaze.validations is not None:
+        validations = durations_to_ms(gaze.validations)
+        validations.write_csv(metadata_directory / "validations.tsv", separator="\t")
+        gaze.save_validations(metadata_directory / "validations.feather")
 
-    validations.write_csv(metadata_directory / "validations.tsv", separator="\t")
-    gaze.save_validations(metadata_directory / "validations.feather")
-
-    calibrations.write_csv(metadata_directory / "calibrations.tsv", separator="\t")
-    gaze.save_calibrations(metadata_directory / "calibrations.feather")
+    if gaze.calibrations is not None:
+        calibrations = durations_to_ms(gaze.calibrations)
+        calibrations.write_csv(metadata_directory / "calibrations.tsv", separator="\t")
+        gaze.save_calibrations(metadata_directory / "calibrations.feather")
 
     if gaze.messages is not None and not gaze.messages.is_empty():
         messages = durations_to_ms(gaze.messages)

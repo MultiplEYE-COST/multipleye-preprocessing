@@ -72,9 +72,26 @@ class GenericStimulus:
 class GenericDataCollection(ABC):
     """Base class for a dataset that is not MultiplEYE or MeRID.
 
-    It provides the shared setup: metadata and lab configuration loading,
-    session construction from :class:`SessionSpec` objects and gaze loading
-    from pre-parsed CSV/TSV recordings. Subclasses implement the input hooks.
+    The base class provides metadata and lab configuration loading, session
+    construction from :class:`SessionSpec` objects, gaze loading from
+    pre-parsed CSV/TSV recordings and the shared preprocessing runner.
+
+    A subclass only has to implement two hooks:
+
+    ``discover_sessions``
+        Return the sessions, participants and recording files. Each file gets a
+        trial and stimulus identifier.
+    ``load_aois``
+        Return a normalized AOI table for one stimulus identifier.
+
+    Optional hooks let a dataset add more information where available:
+    ``load_participant_metadata``, ``load_item_metadata``,
+    ``load_metadata_form``, ``load_lab_configuration`` and
+    ``load_session_gaze``.
+
+    Common CSV/TSV loading differences are configured with the class
+    attributes ``time_column``, ``time_unit``, ``pixel_columns``,
+    ``pupil_column``, ``page_label`` and ``read_csv_kwargs``.
     """
 
     dataset_type = "generic"
@@ -104,13 +121,13 @@ class GenericDataCollection(ABC):
         )
         self.logger = get_logger()
 
-        self.metadata_form = self._load_metadata_form()
-        self.lab_configuration = self._load_lab_configuration()
+        self.metadata_form = self.load_metadata_form()
+        self.lab_configuration = self.load_lab_configuration()
         self._apply_metadata_fields()
 
         self._aoi_cache: dict[str, pl.DataFrame] = {}
-        self.participant_metadata = self._load_participant_metadata()
-        self.item_metadata = self._load_item_metadata()
+        self.participant_metadata = self.load_participant_metadata()
+        self.item_metadata = self.load_item_metadata()
 
         specs = self.discover_sessions()
         if not specs:
@@ -147,15 +164,15 @@ class GenericDataCollection(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def _load_aois(self, stimulus_id: str) -> pl.DataFrame:
+    def load_aois(self, stimulus_id: str) -> pl.DataFrame:
         """Load normalized AOIs for one stimulus identifier."""
         raise NotImplementedError
 
-    def _load_participant_metadata(self) -> dict[str, dict[str, Any]]:
+    def load_participant_metadata(self) -> dict[str, dict[str, Any]]:
         """Return optional participant metadata keyed by participant ID."""
         return {}
 
-    def _load_item_metadata(self) -> dict[str, dict[str, Any]]:
+    def load_item_metadata(self) -> dict[str, dict[str, Any]]:
         """Return optional item metadata keyed by stimulus identifier."""
         return {}
 
@@ -171,7 +188,7 @@ class GenericDataCollection(ABC):
             f"{self.data_root / _DOCUMENTATION_DIRNAME} or {self.data_root}."
         )
 
-    def _load_metadata_form(self) -> dict[str, Any]:
+    def load_metadata_form(self) -> dict[str, Any]:
         path = self._find_documentation_file(_METADATA_FORM_FILENAME)
         with open(path, encoding="utf8") as handle:
             data = yaml.safe_load(handle) or {}
@@ -205,7 +222,7 @@ class GenericDataCollection(ABC):
             )
         return data
 
-    def _load_lab_configuration(self) -> LabConfig:
+    def load_lab_configuration(self) -> LabConfig:
         path = self._find_documentation_file(_LAB_CONFIG_FILENAME)
         return LabConfig.load_generic(path)
 
@@ -298,7 +315,7 @@ class GenericDataCollection(ABC):
 
     def _get_aois(self, stimulus_id: str) -> pl.DataFrame:
         if stimulus_id not in self._aoi_cache:
-            self._aoi_cache[stimulus_id] = self._load_aois(stimulus_id)
+            self._aoi_cache[stimulus_id] = self.load_aois(stimulus_id)
         return self._aoi_cache[stimulus_id].clone()
 
     # -- gaze loading ----------------------------------------------------
