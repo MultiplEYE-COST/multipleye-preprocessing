@@ -18,7 +18,7 @@ data_collection_name: "REPLACE_WITH_YOUR_COLLECTION_NAME"
 
 # --- COMMON SETTINGS (frequently changed) ---
 # The type of experiment being processed.
-experiment_type: "MultiplEYE" # MultiplEYE or MeRID
+experiment_type: "MultiplEYE" # MultiplEYE, MeRID or PoTeC
 
 # Whether to recalculate existing preprocessed files.
 # If false, already preprocessed sessions are skipped.
