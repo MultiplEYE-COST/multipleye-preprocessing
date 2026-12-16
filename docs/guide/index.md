@@ -18,6 +18,8 @@ The {ref}`fixation_correction` section explains drift correction and how it chan
 fixation, scanpath and reading-measure outputs.
 Additionally, the {ref}`psychometric_tests` section describes how to process
 the psychometric tests. This step is rather fast.
+The {ref}`custom_datasets_guide` section describes how to connect another dataset with
+`GenericDataCollection`, using PoTeC as the worked example.
 
 ```{toctree}
 :maxdepth: 2
@@ -33,5 +35,6 @@ reading_measures
 fixation_correction
 sanity_check_report
 psychometric_tests
+add_custom_datasets
 
 ```

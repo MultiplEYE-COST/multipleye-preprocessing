@@ -437,7 +437,7 @@ def test_blink_loss_ratio_is_scalar_with_trial_columns():
             {
                 "name": ["blink_eyelink", "blink_eyelink"],
                 "onset": [1.0, 4.0],
-                "offset": [2.0, 5.0],
+                "duration": [2.0, 2.0],
                 "trial": ["trial_1", "trial_1"],
                 "stimulus": ["stim", "stim"],
                 "page": ["page_1", "page_1"],

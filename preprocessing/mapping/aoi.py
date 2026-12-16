@@ -126,7 +126,7 @@ def map_fixations_to_aois(
     None
         The function performs mapping in place and does not return any value.
     """
-    gaze.events.map_to_aois(build_combined_text_stimulus(stimuli), verbose=False)
+    gaze.events.map_to_aois(build_combined_text_stimulus(stimuli))
 
 
 def enlarge_aois(
