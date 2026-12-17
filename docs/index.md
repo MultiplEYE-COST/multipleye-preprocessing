@@ -6,6 +6,8 @@
  onerror="this.onerror=null;this.src='../_static/logo.svg';"/>
 </p>
 
+# Welcome to the pEYEpline
+
 ::::{grid} 1 2 2 2
 :gutter: 1 1 1 2
 
@@ -13,8 +15,8 @@
 :link: getting_started
 :link-type: ref
 
-How to prepare before running your first preprocessing.\
-Start your endeavor here!
+How to install the pEYEpline and prepare your data for your first run.\
+Start here!
 
 +++ {ref}`Learn more » <getting_started>`
 :::
@@ -23,7 +25,7 @@ Start your endeavor here!
 :link: reference_guide
 :link-type: ref
 
-If you are interested in the details of the pEYEpline, this section is for you.
+All settings, processing steps and output files explained in detail.
 
 +++ {ref}`Learn more »<reference_guide>`
 :::
@@ -51,11 +53,14 @@ Solutions to common warnings and errors.
 The pEYEpline is a preprocessing pipeline for eye-tracking-while-reading data. It takes the raw
 recordings of a reading experiment and turns them, step by step, into preprocessed data that is
 ready for analysis and for sharing with the research community, for example fixations, saccades
-and reading measures. It also scores a bunch of psychometric tests that participants completed.
+and reading measures. It also scores the psychometric tests that the participants completed.
 
 Currently, the pEYEpline supports the data of the MultiplEYE project
 {cite:p}`JakobiDingEtAl2025MultipleyeCorpus` and the MeRID project. Support for other
 eye-tracking-while-reading datasets is planned.
+
+The pEYEpline is written in Python. Many of its features are built on the
+[pymovements](https://pymovements.readthedocs.io/en/stable/) package.
 
 ## Transparent preprocessing
 
@@ -72,15 +77,15 @@ files that are saved together with the processed data (see {ref}`where_settings_
 {ref}`metadata_yaml`). This way, anyone who uses the data later can see exactly how it was
 processed.
 
-The pEYEpline is built in Python and its core functionalities rely on the `pymovements` library,
-which provides tools for processing eye-tracking data.
-See [pymovements website](https://pymovements.readthedocs.io/en/stable/).
-
 ## What you can do
 
 - **Run the pEYEpline:** Process raw eye-tracking data (EyeLink `.edf` files) and score psychometric
   tests in one workflow.
 - **Score psychometric tests standalone:** Re-score tests without re-running the full pEYEpline.
+- **Learn step by step:** The tutorial notebook
+  [`preprocessing.ipynb`](https://github.com/MultiplEYE-COST/multipleye-preprocessing/blob/main/preprocessing.ipynb)
+  walks you through the pEYEpline for one session and explains the background of each
+  preprocessing step. It currently uses MultiplEYE data.
 
 ```bash
 run_preprocessing                    # run the full pEYEpline
@@ -88,6 +93,17 @@ preprocess_psychometric_tests        # score psychometric tests only
 ```
 
 ## Quick start
+
+Before you start, you need:
+
+- `uv`, a tool that installs everything the pEYEpline needs (see
+  [installing uv](https://docs.astral.sh/uv/getting-started/installation/));
+- the EyeLink Developers Kit, which is needed to convert the raw EyeLink recordings (see
+  {ref}`eyelink_dev_kit`);
+- your data in the folder `data/<data_collection_name>/` inside the repository (see
+  {ref}`running_pipelines`).
+
+Then run:
 
 ```bash
 git clone https://github.com/MultiplEYE-COST/multipleye-preprocessing.git
@@ -103,11 +119,7 @@ source .venv/bin/activate
    data.
 3. Rerun the pEYEpline: `run_preprocessing`
 
-## Setup and use
-
-To use the pEYEpline, please follow the instructions in the {ref}`getting_started` section. This
-section will guide you through the setup, including how to install dependencies and run the
-pEYEpline on your data collection.
+For a detailed description of every step, see {ref}`getting_started`.
 
 ## How to cite
 
