@@ -392,7 +392,7 @@ def _capture_overview_warning(message: str) -> None:
 
 def _stimulus_order_warning(
     session_identifier: str,
-    stimulus_order_ids: list[int] | str,
+    expected_stimulus_order_ids: list[int] | str,
     completed_stimuli_ids: list[int] | str,
 ) -> str | None:
     """Return a warning when completed stimuli differ from the expected order.
@@ -405,7 +405,7 @@ def _stimulus_order_warning(
     ----------
     session_identifier : str
         Session identifier used in the warning.
-    stimulus_order_ids : list[int] | str
+    expected_stimulus_order_ids : list[int] | str
         Stimulus IDs in the expected order.
     completed_stimuli_ids : list[int] | str
         Stimulus IDs completed in the session.
@@ -415,16 +415,18 @@ def _stimulus_order_warning(
     str | None
         Warning message, or ``None`` when both lists match.
     """
-    if stimulus_order_ids == completed_stimuli_ids:
+    if expected_stimulus_order_ids == completed_stimuli_ids:
         return None
 
     if (
-        len(completed_stimuli_ids) < len(stimulus_order_ids)
-        and stimulus_order_ids[: len(completed_stimuli_ids)] == completed_stimuli_ids
+        len(completed_stimuli_ids) < len(expected_stimulus_order_ids)
+        and expected_stimulus_order_ids[: len(completed_stimuli_ids)]
+        == completed_stimuli_ids
     ):
         return (
             f"Session {session_identifier} completed only "
-            f"{len(completed_stimuli_ids)} of {len(stimulus_order_ids)} stimuli. "
+            f"{len(completed_stimuli_ids)} of {len(expected_stimulus_order_ids)} "
+            "stimuli. "
             "This may be an interrupted session. Please verify the completed "
             "stimuli against the session documentation."
         )
@@ -2291,7 +2293,7 @@ class MultipleyeDataCollection:
             if "start_after_trial" in session and p_id not in self.crashed_session_ids:
                 self.crashed_session_ids.append(p_id)
                 self.logger.warning(
-                    f"Session {session} started after a trial. Only the completed stimuli will be considered."
+                    f"Session {session} started after a trial. Only the completed stimuli will be processed."
                 )
 
             self.sessions[session].stimulus_content_version = version_suffix_for_pid(
@@ -2311,7 +2313,7 @@ class MultipleyeDataCollection:
             )
             self.sessions[
                 session
-            ].stimulus_order_ids = self._load_session_stimulus_order(
+            ].expected_stimulus_order_ids = self._load_session_stimulus_order(
                 session, self.sessions[session].randomization_version
             )
 
@@ -2323,7 +2325,7 @@ class MultipleyeDataCollection:
             if p_id not in self.crashed_session_ids:
                 warning = _stimulus_order_warning(
                     session,
-                    self.sessions[session].stimulus_order_ids,
+                    self.sessions[session].expected_stimulus_order_ids,
                     self.sessions[session].completed_stimuli_ids,
                 )
                 if warning:
@@ -2354,7 +2356,7 @@ class MultipleyeDataCollection:
             if "start_after_trial" in session and p_id not in self.crashed_session_ids:
                 self.crashed_session_ids.append(p_id)
                 self.logger.warning(
-                    f"Session {session} started after a trial. Only the completed stimuli will be considered."
+                    f"Session {session} started after a trial. Only the completed stimuli will be processed."
                 )
 
             self.skipped_sessions[
@@ -2374,7 +2376,7 @@ class MultipleyeDataCollection:
             )
             self.skipped_sessions[
                 session
-            ].stimulus_order_ids = self._load_session_stimulus_order(
+            ].expected_stimulus_order_ids = self._load_session_stimulus_order(
                 session, self.skipped_sessions[session].randomization_version
             )
 
@@ -2386,7 +2388,7 @@ class MultipleyeDataCollection:
             if p_id not in self.crashed_session_ids:
                 warning = _stimulus_order_warning(
                     session,
-                    self.skipped_sessions[session].stimulus_order_ids,
+                    self.skipped_sessions[session].expected_stimulus_order_ids,
                     self.skipped_sessions[session].completed_stimuli_ids,
                 )
                 if warning:
@@ -2756,7 +2758,7 @@ class MultipleyeDataCollection:
             if p_id not in self.crashed_session_ids:
                 self.crashed_session_ids.append(p_id)
                 self.logger.warning(
-                    f"Session {session_identifier} has been restarted. Only the completed stimuli will be considered."
+                    f"Session {session_identifier} has been restarted. Only the completed stimuli will be processed."
                 )
             # delete the last row in the csv if it contains 'restart' in the completed column
             completed_stimuli = completed_stimuli[:-1]
@@ -2832,6 +2834,30 @@ class MultipleyeDataCollection:
         # yet assigned to a participant, for example a pilot, unresolvable.
         return df
 
+    def _completed_stimuli_ids_for_session(
+        self, session_identifier: str
+    ) -> list[int] | str:
+        """Return completed stimulus IDs from either session mapping."""
+        if session_identifier in self.sessions:
+            return self.sessions[session_identifier].completed_stimuli_ids
+        if session_identifier in self.skipped_sessions:
+            return self.skipped_sessions[session_identifier].completed_stimuli_ids
+        return []
+
+    @staticmethod
+    def _is_completed_order_subset(
+        expected_order: list[int], completed_order: list[int]
+    ) -> bool:
+        """Return True when completed stimuli form an ordered subset of expected."""
+        completed_index = 0
+        for stimulus_id in expected_order:
+            if (
+                completed_index < len(completed_order)
+                and stimulus_id == completed_order[completed_index]
+            ):
+                completed_index += 1
+        return completed_index == len(completed_order)
+
     def _load_session_stimulus_order(
         self, session_identifier, logfile_order_version: int
     ) -> list[int]:
@@ -2847,17 +2873,13 @@ class MultipleyeDataCollection:
                 f"{session_identifier} not in sessions or skipped_sessions of {self.data_collection_name}."
             )
 
-        # if the session crashed, only load the stimuli that were actually completed in that session
-        incomplete_order = []
+        # For crashed sessions, collect the completed stimuli so they can be
+        # validated against the expected order below.
+        completed_order = []
         if p_id in self.crashed_session_ids:
-            if asc_available:
-                incomplete_order = self.sessions[
-                    session_identifier
-                ].completed_stimuli_ids
-            else:
-                incomplete_order = self.skipped_sessions[
-                    session_identifier
-                ].completed_stimuli_ids
+            completed_order = self._completed_stimuli_ids_for_session(
+                session_identifier
+            )
 
         stim_order_versions = self._load_stim_order_versions(session_identifier)
 
@@ -2877,7 +2899,8 @@ class MultipleyeDataCollection:
             )
 
         if len(stim_order_version) == 1:
-            # version number could be retrieved and is unique in csv. Retrieve completed stimuli
+            # version number could be retrieved and is unique in csv. Retrieve
+            # the expected stimulus order.
             version = stim_order_version["version_number"].values[0]
             if logfile_order_version != version:
                 # If pid found and unique in csv, but number doesn't match the logfile version number
@@ -2891,31 +2914,15 @@ class MultipleyeDataCollection:
                 .tolist()
             )
 
-            if incomplete_order:
-                # only collect completed stimuli for crashed sessions
-                stimulus_order_copy = stimulus_order.copy()
-                incom, comp = 0, 0
-                for _ in range(len(stimulus_order)):
-                    if len(incomplete_order) == incom:
-                        return incomplete_order
-
-                    if incomplete_order[incom] == stimulus_order_copy[comp]:
-                        incom += 1
-                        comp += 1
-                        continue
-
-                    if incomplete_order[incom] != stimulus_order_copy[comp]:
-                        stimulus_order_copy.pop(incom)
-
-                    if stimulus_order_copy == incomplete_order:
-                        return incomplete_order
-
-                    if len(stimulus_order_copy) < len(incomplete_order):
-                        raise ValueError(
-                            "Crashed session stimulus order is not a subset of the stimuli order which was "
-                            "supposed to be completed."
-                        )
-                return incomplete_order
+            if (
+                isinstance(completed_order, list)
+                and completed_order
+                and not self._is_completed_order_subset(stimulus_order, completed_order)
+            ):
+                raise ValueError(
+                    "Crashed session stimulus order is not a subset of the stimuli order which was "
+                    "supposed to be completed."
+                )
 
             return stimulus_order
 

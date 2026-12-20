@@ -532,9 +532,12 @@ EyeLink grade, so a validation can be EyeLink `GOOD` and still count as moderate
 | Field | Type | Description |
 | --- | --- | --- |
 | `stimulus_content_version` | str, null | Stimulus content version suffix when the collection configures one. `null` or `unknown` otherwise. |
-| `stimulus_order_ids` | list, str | Numeric stimulus IDs in presentation order, including practice trials. `unknown` when no order is available. |
-| `stimulus_order_ids_with_names` | list, str | One entry per presented stimulus, usually with `stimulus_id`, `stimulus_name` and `trial`, for example `trial: PRACTICE_trial_1` or `trial: trial_1`. |
-| `num_completed_trials` | int, null | Number of entries in `stimulus_order_ids`, including practice trials. |
+| `expected_stimulus_order_ids` | list, str | Numeric stimulus IDs in the expected presentation order, including practice trials. Independent of how many were completed. `unknown` when no order is available. |
+| `expected_stimulus_order_ids_with_names` | list, str | One entry per expected stimulus with `stimulus_id` and `stimulus_name`; `trial` is included when available. |
+| `completed_stimuli_ids` | list, str | Numeric stimulus IDs completed in this recording, including practice trials. |
+| `completed_stimuli_ids_with_names` | list, str | One entry per completed stimulus in this recording with `stimulus_id`, `stimulus_name` and `trial`. `[]` when no stimuli were completed. |
+| `num_completed_trials` | int, null | Number of completed stimuli in this recording, including practice trials. |
+| `completed_all_stimuli` | bool, str | Whether the completed stimuli exactly match the expected stimulus order. |
 | `was_session_interrupted` | bool, str | Whether the session was restarted, derived from the session-ID postfix. |
 | `restarted_session_name` | str | Canonical session ID without the restart postfix, `unknown` when the session is not a restart. |
 | `obligatory_break_made` | bool, str | `true` when the ASC contains an `obligatory_break` message, `false` when message data exists without one. `unknown` when no message data is available. |
