@@ -84,7 +84,7 @@ docs = [
 build_codebook = "preprocessing.scripts.build_codebook:main"
 restructure_psychometric_tests = "preprocessing.scripts.restructure_psychometric_tests:main"
 prepare_language_folder = "preprocessing.scripts.prepare_language_folder:main"
-preprocess_psychometric_tests = "preprocessing.scripts.psychometric_tests:process_all_psychometric_test_sessions"
+preprocess_psychometric_tests = "preprocessing.scripts.psychometric_tests:main"
 # Pipelines
 run_preprocessing = "preprocessing.scripts.run_preprocessing:main"
 # Review web UI

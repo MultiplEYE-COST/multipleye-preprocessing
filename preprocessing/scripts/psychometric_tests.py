@@ -13,6 +13,7 @@ def process_all_psychometric_test_sessions():
     parser = argparse.ArgumentParser(
         description="Process all psychometric test sessions."
     )
+
     parser.add_argument(
         "--test-session-folder",
         type=str,
@@ -28,3 +29,8 @@ def process_all_psychometric_test_sessions():
     )
 
     preprocess_all_sessions(Path(args.test_session_folder))
+
+
+def main():
+    settings.load()
+    process_all_psychometric_test_sessions()
