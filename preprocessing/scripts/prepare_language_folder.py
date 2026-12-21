@@ -6,6 +6,8 @@ import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
+from preprocessing.config import settings
+
 from ..models.dcn import Dcn
 from ..scripts.restructure_psychometric_tests import fix_psychometric_tests_structure
 from ..utils.data_path_utils import check_data_collection_exists
@@ -495,6 +497,7 @@ def parse_args():
 
 
 def main():
+    settings.load()
     args = parse_args()
 
     logger.info(f"Preparing language folder for {args.data_collection_name}...")

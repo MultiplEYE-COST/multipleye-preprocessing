@@ -463,6 +463,8 @@ def main():
 
     from preprocessing import settings
 
+    settings.load()
+
     if config_p is None:
         config_p = settings.PSYM_PARTICIPANT_CONFIGS
     if data_p is None:
